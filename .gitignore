@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Rust / native
+**/target/
+**/*.pdb
+
+# Local clutter / logs
+*.log
+debug-*.log
+align_preview.txt
+*.console.log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local doc backups (keep working DOCS/*.html)
+DOCS/*BACKUP*
+DOCS/*_BACKUP_*
+
+# Owned package local build trees (keep source + wheels/)
+owned/**/build/
+owned/**/*.egg-info/
+
+# API local egg-info
+API/**/*.egg-info/
+
+# Optional local caches (host-specific; regenerate via full-h2h --rescan*)
+# Uncomment if you do not want to ship thermal profiles:
+# livewire/exclusive_tu/data/thermal_profile.json

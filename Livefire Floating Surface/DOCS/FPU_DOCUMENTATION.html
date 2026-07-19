@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Floating Surface (FPU) Documentation</title>
+<style>
+:root {
+  --bg: #f7f4ef;
+  --ink: #1a1a1a;
+  --muted: #5a564e;
+  --line: #d9d2c5;
+  --card: #fffdf8;
+  --accent: #2c5f4a;
+  --kid: #3d6b4f;
+  --eng: #2a4a6b;
+  --math: #5a3d6b;
+  --agent: #6b4a2a;
+  --code-bg: #1e1e1e;
+  --code-ink: #e8e6e1;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+.wrap { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; min-height: 100vh; }
+nav.toc {
+  position: sticky; top: 0; align-self: start;
+  height: 100vh; overflow: auto;
+  padding: 1.5rem 1rem 2rem 1.25rem;
+  border-right: 1px solid var(--line);
+  background: var(--card);
+}
+nav.toc h1 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--accent); }
+nav.toc .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li { margin: 0.35rem 0; }
+nav.toc a {
+  color: var(--ink); text-decoration: none; font-size: 0.92rem;
+}
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 52rem; }
+header.doc-hero h1 { font-size: 2rem; margin: 0 0 0.35rem; }
+header.doc-hero p { color: var(--muted); margin: 0 0 1.5rem; }
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+section > h2:first-child { margin-top: 0; color: var(--accent); }
+h2, h3, h4 { line-height: 1.25; }
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: #efeae0;
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  border-radius: 6px;
+}
+pre code { background: transparent; color: inherit; padding: 0; font-size: 0.82rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid var(--line); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+th { background: #efeae0; }
+.voice { padding-left: 0.75rem; border-left: 3px solid var(--line); }
+.voice-kid { border-color: var(--kid); }
+.voice-eng { border-color: var(--eng); }
+.voice-math { border-color: var(--math); }
+.voice-agent { border-color: var(--agent); }
+footer.note { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+  nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Table of contents">
+  <h1>Floating Surface (FPU) Documentation</h1>
+  <p class="sub">Remade from the Arithmetic Surface manual as guide: shared DAGNES / Hilbert / Attractor architecture with float-homed packages, metrics, and Attractor bias.</p>
+  <ol>
+<li><a href="#pass1">Pass 1 — Central concepts</a></li>
+<li><a href="#pass2">Pass 2 — Subconcepts</a></li>
+<li><a href="#pass3">Pass 3 — Mechanisms</a></li>
+<li><a href="#pass4">Pass 4 — Wires</a></li>
+<li><a href="#pass5">Pass 5 — Four voices</a></li>
+<li><a href="#usage">Usage examples</a></li>
+<li><a href="#h2h">H2H profile</a></li>
+<li><a href="#philosophy">Philosophy — Attractor vs Pathfinder</a></li>
+<li><a href="#grid-symmetry">Grid symmetry — ALU and FPU dual embedding</a></li>
+  <li><a href="#memory-lease-gateway">Memory lease gateway</a></li>
+  </ol>
+</nav>
+<main>
+<header class="doc-hero">
+  <h1>Floating Surface (FPU) Documentation</h1>
+  <p>Self-contained reference for Livefire Floating Surface. Structure follows the ALU manual; float-specific wires, usage, and H2H metrics are swapped in. Shared grid symmetry with Arithmetic is retained.</p>
+</header>
+<section id="pass1">
+
+<h2>Pass 1 — Central concepts</h2>
+<h2>A — What this surface is</h2>
+<p>The Livefire Floating Surface is part of a Distributed Algorithmic-Hilbert-Geometry Networked Executive Surfaces (DAGNES) architecture, a networked system of grids mapping runtime ready executable program atoms whose domain is soft floating-point evaluation (scalar, vector, and batch), together with the exclusive FPU winner package and the arming of float-led stacks. Bit steps that belong to an FPU-local stack are provided by an owned float_bit_alu clone so the stack remains one processing unit on this surface.</p>
+<p>A string of neurons that realizes Hilbert geometry accelerates routing of program atoms: nearest-shape find and JUMP stamps locate destination neuron coordinates in the activation space directly, enabling CPU-resident acceleration, and atoms coalesce toward an attractor without exhaustive linear search of the grid, yielding rapid zero-lookup execution that remains in RAM. Between the two runtime pipelines, the distinguishing property of the Attractor path is that its Attractor neuron pulls into memory those atoms that match the received opstring instruction. On this surface that first pull favors <strong>floating-point</strong> atoms.</p>
+<h2>B — How ownership is organized</h2>
+<p>The product tree holds winner packages measured by H2H: <code>float_surface</code> for soft float, <code>exclusive_fpu</code> for exclusive soft/vec paths, and <code>float_bit_alu</code> as the local ALU clone. Packages that lost or were superseded (for example Historical <code>bin_float</code> / <code>exclusive_alu</code>) live outside the product pour.</p>
+<h2>C — How the hot path holds data</h2>
+<p>On the hot path, operands and results live in process-local RAM (<code>_InRamLead</code> and related in-process buffers). Gateway or Memory leases appear as descriptors for attach/metadata; they are not the hot payload channel for soft fire.</p>
+<h2>D — How a stack is sequenced</h2>
+<p><code>fpu_stack_sequencer</code> orders local work as float (soft / exclusive), then local bit. The next step of a stacked program is another atom on this surface, not a cross-surface pipe.</p>
+<h2>E — How programs reach runtime (two patterns)</h2>
+<p>The neurocompiler exposes two distinct patterns:</p>
+<ul>
+<li><strong>Attractor</strong> — pulls atoms into an already-together program so that program can be submitted to runtime immediately. This pattern is for <strong>speed</strong>. On FPU, floating-point atoms are pulled first.</li>
+<li><strong>Pathfinder</strong> — traverses the opstring on the surface to plot jumps so the CPU can assemble the atoms and submit to runtime. This pattern is for <strong>debugging, runtime reflection, and interoceptive reasoning</strong>.</li>
+</ul>
+<h2>F — How dual embeddings coexist with Arithmetic</h2>
+<p>This surface embeds an ALU clone; the Arithmetic Surface embeds an FPU clone. Operation overlaps heavily under shared DAGNES / Hilbert routing. The material difference is grid home and Attractor preference (float here, integer there).</p>
+<h2>G — How evidence shaped the surface</h2>
+<p>Correctness suites and H2H tables (tests as rows, contenders as columns, cells as times or <code>na:&lt;reason&gt;</code>) are the empirical record of what stayed poured and what was demoted. Float-homed winners include soft_float_3step, batch paths, and soft_then_mailbox / soft_then_shm rows where measured.</p>
+
+</section>
+<section id="pass2">
+
+<h2>Pass 2 — Subconcepts</h2>
+<h2>A — Identity</h2>
+<ul>
+<li><strong>A1 Surface root</strong> — <code>Livefire Floating Surface/livewire/</code>.</li>
+<li><strong>A2 Naming</strong> — FPU, Float, Floating Point Unit / Surface map to this surface in Wet synonym tables.</li>
+<li><strong>A3 Domain boundary</strong> — Integer winners are documented on Livewire Arithmetic Surface. This surface owns soft float, exclusive FPU, and a local ALU clone for stacks.</li>
+</ul>
+<h2>B — Ownership</h2>
+<ul>
+<li><strong>B1 <code>float_surface</code></strong> — Soft scalar/vec/batch, pair pipes, atom fire. H2H wins include batch soft loop / mailbox / shm class rows.</li>
+<li><strong>B2 <code>exclusive_fpu</code></strong> — Exclusive soft engine; H2H wins include <code>soft_float_3step</code> and <code>batch16_vec_mul</code>.</li>
+<li><strong>B3 <code>float_bit_alu</code></strong> — Local bitwise clone (ALU-on-FPU) for <code>band</code>/<code>bor</code>/<code>bxor</code> on float stacks.</li>
+<li><strong>B4 Historical</strong> — <code>bin_float</code>, <code>exclusive_alu</code>, rust float non-winners remain archived.</li>
+</ul>
+<h2>C — In-process memory</h2>
+<ul>
+<li><strong>C1 <code>_InRamLead</code></strong> — Process-local float64 buffer and flag used by soft fire.</li>
+<li><strong>C2 soft_mul_inram / SHM-alias</strong> — Winning soft path resolves to in-process fire.</li>
+<li><strong>C3 Lazy mailbox</strong> — No SharedMemory allocation at import.</li>
+</ul>
+<h2>D — Sequencing</h2>
+<ul>
+<li><strong>D1 Sequencer API</strong> — <code>soft_mul</code>, <code>excl_mul</code>, <code>band</code>, <code>soft_then_band</code>, <code>soft_mul_inram</code>.</li>
+<li><strong>D2 Order</strong> — Float, then local bit (front-loaded by measured usefulness on this surface).</li>
+<li><strong>D3 Locality</strong> — Stack composition imports only packages under this surface’s <code>livewire/</code>.</li>
+</ul>
+<h2>E — Neurocompiler patterns</h2>
+<ul>
+<li><strong>E1 Attractor</strong> — Coalesce opstring-matching atoms (float first) and submit immediately.</li>
+<li><strong>E2 Pathfinder</strong> — Traverse opstring; plot JUMP / neuron hops for reflection.</li>
+<li><strong>E3 Product bind</strong> — Attractor is the speed path; Pathfinder is explicit.</li>
+</ul>
+<h2>F — Pair pipes and bit dependency</h2>
+<ul>
+<li><strong>F1</strong> <code>arm_pair</code> local readiness.</li>
+<li><strong>F2</strong> <code>alu_band</code> / <code>bor</code> / <code>bxor</code> resolve to <code>float_bit_alu</code>.</li>
+<li><strong>F3</strong> Cross-surface Historical exclusive_alu pipes are outside the product pour.</li>
+</ul>
+<h2>G — Evidence</h2>
+<ul>
+<li><strong>G1</strong> Shared ALU/FPU correctness suite (40/40).</li>
+<li><strong>G2</strong> FULL_CONSOLIDATE_H2H float columns and CLUSTER winners.</li>
+<li><strong>G3</strong> CLUSTER_LAYOUT pour record for Float packages.</li>
+</ul>
+
+</section>
+<section id="pass3">
+
+<h2>Pass 3 — Mechanisms</h2>
+<h2>1. Soft float evaluation</h2>
+<p>Module <code>float_surface.soft_float</code> provides <code>fp_mul</code> / <code>fp_add</code> (scalar), vector and batch variants, optional device bind hooks, and <code>bit_and_via_alu</code> through the local ALU clone.</p>
+<h2>2. Exclusive FPU soft fire</h2>
+<p>Float-homed <code>exclusive_fpu</code> shares the lead/pipe engine shape with the Arithmetic clone: process-local <code>_InRamLead</code>, <code>fire_at_addr</code>, <code>host_write_signal_fire</code>, and soft mul/add/vec entrypoints. Correctness coverage includes assertions that the in-RAM path does not create OS <code>SharedMemory</code> on the documented soft-fire route.</p>
+<h2>3. Pair pipes</h2>
+<p><code>float_surface.pair_pipes</code> arms local readiness (<code>arm_pair</code>), exposes bit ops via <code>float_bit_alu</code>, and exposes <code>soft_mul_inram</code> through the exclusive lead.</p>
+<h2>4. Stack sequencer</h2>
+<p><code>fpu_stack_sequencer</code> composes soft/excl float then local band. It is the float-led mirror of the ALU sequencer’s one-surface stack idea.</p>
+<h2>5. Attractor and pathfinder</h2>
+<p>Where vertical attract APIs exist, the product bind is attractor (pull together, submit now—float atoms first). Pathfinder remains the explicit reflective traversal that plots jumps and neuron footprints.</p>
+<h2>6. Data movement summary</h2>
+<p>Consolidate work replaced SHM soft-mul on the winning path with in-RAM buffers. Mailbox and SHM soft paths still appear as H2H contenders on specific tests (<code>soft_then_mailbox</code>, <code>soft_then_shm</code>) without defining every fire.</p>
+
+</section>
+<section id="pass4">
+
+<h2>Pass 4 — Wires</h2>
+<p>This pass names concrete pieces: directories, modules, callables, and buffer fields on the Floating Surface.</p>
+<h2>Directory layout</h2>
+<pre><code>Livefire Floating Surface/
+  DOCS/FPU_DOCUMENTATION.html
+  livewire/
+    float_surface/
+      soft_float.py         # scalar / vec / batch soft ops
+      pair_pipes.py         # local bit + in-RAM soft
+      atom_fire.py
+      vertical_fire.py
+      device_unit.py
+      config.py
+      fp_words.py
+    exclusive_fpu/
+      pipes.py              # _InRamLead, fire_at_addr, host_write_signal_fire
+      soft_float.py
+      interface.py
+    float_bit_alu/          # local ALU clone
+    fpu_stack_sequencer.py
+</code></pre>
+<h2>Callable map</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Home</th><th>Role</th></tr>
+<tr><td><code>fp_mul</code>, <code>fp_add</code></td><td><code>soft_float</code></td><td>Soft scalar</td></tr>
+<tr><td><code>fp_mul_vec</code>, <code>fp_mul_batch</code>, …</td><td><code>soft_float</code></td><td>Vector / batch</td></tr>
+<tr><td><code>bit_and_via_alu</code></td><td><code>soft_float</code></td><td>Local ALU bit</td></tr>
+<tr><td><code>arm_pair</code></td><td><code>pair_pipes</code></td><td>Local pair arm</td></tr>
+<tr><td><code>alu_band</code> / <code>bor</code> / <code>bxor</code></td><td><code>pair_pipes</code></td><td>Bit via <code>float_bit_alu</code></td></tr>
+<tr><td><code>soft_mul_inram</code></td><td><code>pair_pipes</code></td><td>Lead fire</td></tr>
+<tr><td><code>fp_mul</code> (exclusive)</td><td><code>exclusive_fpu</code></td><td>Exclusive soft</td></tr>
+<tr><td><code>_InRamLead.*</code>, <code>fire_at_addr</code></td><td><code>exclusive_fpu.pipes</code></td><td>In-RAM lead</td></tr>
+<tr><td><code>fpu_stack_sequencer.*</code></td><td>sequencer</td><td>Stack API</td></tr>
+<tr><td><code>float_bit_alu.band</code>, …</td><td><code>float_bit_alu</code></td><td>Local bits</td></tr>
+</table></div>
+<h2><code>_InRamLead</code> fields</h2>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>_arr[0]</code>, <code>_arr[1]</code></td><td>Operand pair</td></tr>
+<tr><td><code>_arr[2]</code></td><td>Result scalar</td></tr>
+<tr><td><code>_flag</code> 0 / 1 / 2</td><td>Idle / work ready / result ready</td></tr>
+<tr><td><code>absolute_addr(offset)</code></td><td>ctypes address into the buffer</td></tr>
+<tr><td><code>view_at(...)</code></td><td>numpy view of a slice</td></tr>
+</table></div>
+<h2>From opstring to runtime</h2>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Wire sequence</th></tr>
+<tr><td>Attractor</td><td>opstring → pull float-matching atoms into memory → coalesce → submit</td></tr>
+<tr><td>Pathfinder</td><td>opstring → hop execute → <code>NEURON_LAYER</code> trail → submit with reflection</td></tr>
+</table></div>
+
+</section>
+<section id="pass5">
+
+<h2>Pass 5 — Four voices</h2>
+<h2>1. What the Floating Surface is</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This surface is one workshop in a bigger DAGNES network: many grids of ready-to-run program pieces. Here the pieces do floating-point work first. A short string of neurons gives the space a Hilbert shape, so finding the next piece is a direct jump—not a long scavenger hunt—and matching pieces gather into memory for fast work that stays in RAM. Bit tools live on a shelf here too, so a float stack does not have to visit the integer workshop.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within the DAGNES architecture—a networked system of grids that map runtime-ready executable program atoms—the Livefire Floating Surface hosts soft-float and exclusive-FPU atoms and sequences float-led stacks. A neuronal string that realizes Hilbert geometry accelerates routing: nearest-shape find and JUMP stamps resolve destination neuron coordinates in activation space for CPU-resident dispatch, and matching atoms coalesce toward an attractor for zero-lookup execution that remains in RAM. An owned <code>float_bit_alu</code> clone supplies integer/bit steps so an FPU-local stack remains a single processing unit. Pathfinder remains the explicit reflective pipeline; Attractor is the product speed path, with floating-point atoms pulled first.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H be the real Hilbert space of square-summable activations on the neuron lattice of this DAGNES surface, with inner product given by overlap of charge on shared neuron coordinates. A neuron is a coordinate in H; a finite string of neurons realizes the local Hilbert chart used for routing. The neurocompiler (Hilbert find + JUMP stamp) is a map on H that sends an opstring-shaped query to destination coordinates without an exhaustive search of the grid—hence CPU-resident acceleration. The Attractor is the contraction A toward a coherent program state ψ★ ∈ H that pulls into memory those atoms whose signatures match the received opstring—on this surface preferentially floating-point atoms—enabling zero-lookup evaluation that remains in the process-local chart of H. Completeness under the activation norm makes H a Hilbert space in the strict sense.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+The Floating Surface is a DAGNES grid of runtime-ready soft-float / exclusive-FPU program atoms, with an ALU clone for local bit steps. Routing uses a Hilbert neuronal string: find + JUMP to neuron coordinates (CPU-resident), then Attractor coalescence into RAM for zero-lookup fire. The Attractor pipeline pulls opstring-matching atoms into memory with float preference; Pathfinder is the reflective traversal.</p>
+<h2>2. Process-local leads</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+When a fast float step runs, its numbers sit in a notebook that belongs to this program’s memory. Because the Hilbert jump already pointed at the right place, the step does not need to hunt the whole grid or mail the numbers through a shared hallway.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Process-local leads (<code>_InRamLead</code> and related buffers) are the working chart of H on the hot path: write, signal, and fire stay in-process. Hilbert-routed Attractor coalescence therefore yields zero-lookup soft fire without OS SharedMemory on the winning path; gateway leases remain descriptor metadata, not the operand bus.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+The in-RAM lead is a finite local frame of H. After JUMP stamps fix coordinates, evaluation is an in-place update on that frame—zero-lookup relative to the global grid. Cross-process shared memory is an optional change of chart, not a factor of same-process evaluation in H.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Hot operands live in process-local lead RAM after Attractor pull. Documented soft fire is Hilbert-routed and in-RAM; SharedMemory create on that path is outside the product geometry.</p>
+<h2>3. Attractor and Pathfinder</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Attractor means: a special neuron pulls in the floating-point pieces that match the instruction, puts them in memory, and runs them right away—that is the fast path. Pathfinder means: walk the instruction string, leave footprints on neurons, and explain what happened—that is the checking path.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+The Attractor runtime pipeline compiles matching atoms into a together program and submits immediately: its Attractor neuron pulls into memory the atoms that match the received opstring (float-first on this surface), then fires. Pathfinder traverses the opstring, plots JUMP/neuron hops, and returns an inspectable trail for debugging, runtime reflection, and interoceptive reasoning. Product bind is Attractor; Pathfinder is explicit.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+In H, Attractor is the contraction A: opstring → ψ★ that selects and pulls atom coordinates matching the instruction into a single program vector for immediate evaluation, with floating-point coordinates preferred on this chart. Pathfinder is a recorded path γ ⊂ H whose vertices are neuron activations, maximizing reconstructibility of γ. Both pipelines inhabit the same real Hilbert space; they differ by contraction-to-ψ★ versus traversal-of-γ.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Attractor: pull opstring-matching atoms into memory via the Attractor neuron (float first), coalesce, submit now (speed, zero-lookup in RAM). Pathfinder: traverse the opstring, plot jumps, assemble with a neuron trail (debug, reflection, interoception). Same Hilbert routing substrate as Arithmetic; different Attractor bias.</p>
+<h2>4. Why winners define the tree</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The tools that won the timing races stay on this workbench. Their times are written in the H2H tables. The others are kept in the Historical museum.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+H2H (tests × contenders, median latency or <code>na:&lt;reason&gt;</code>) plus the correctness suite admit which atoms remain poured on this DAGNES surface. Winners stay under <code>livewire/</code>; demotions are archived historically.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Admission is an empirical argmin of latency over contenders that remain equivalent under the correctness inner-product test against reference oracles. The retained winners form the practical orthonormal working frame of H for this surface’s poured basis.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+The poured Floating tree matches the H2H/cluster record—<code>float_surface</code>, <code>exclusive_fpu</code>, <code>float_bit_alu</code>, <code>fpu_stack_sequencer</code>—inside the DAGNES Hilbert routing geometry described above.</p>
+
+</section>
+<section id="usage">
+
+<h2>Usage examples</h2>
+<p>Illustrative examples. Paths assume <code>Livefire Floating Surface</code> is on <code>sys.path</code> as that surface’s <code>livewire</code> package root.</p>
+<h2>Soft float</h2>
+<pre><code class="language-python">from livewire.float_surface.soft_float import fp_mul, fp_add, fp_mul_vec, fp_mul_batch
+
+fp_mul(2.5, 4.0)          # 10.0
+fp_add(1.0, 2.0)          # 3.0
+fp_mul_vec([1.0, 2.0], [3.0, 4.0])
+fp_mul_batch([1.0] * 16, [2.0] * 16, tolist=True)
+</code></pre>
+<h2>Exclusive FPU and in-RAM lead</h2>
+<pre><code class="language-python">from livewire.exclusive_fpu import fp_mul
+from livewire.exclusive_fpu.pipes import host_write_signal_fire, _lead
+
+fp_mul(0.5, 0.4)
+host_write_signal_fire(&quot;fp_mul&quot;, 0.5, 0.4)
+lead = _lead()
+lead.write_pair(1.25, 2.0)
+lead.signal_work_ready()
+</code></pre>
+<h2>Pair pipes (local ALU)</h2>
+<pre><code class="language-python">from livewire.float_surface.pair_pipes import arm_pair, alu_band, soft_mul_inram
+
+arm_pair()
+alu_band(0b1110, 0b0111)  # 0b0110
+soft_mul_inram(3.0, 5.0)
+</code></pre>
+<h2>Stack sequencer</h2>
+<pre><code class="language-python">from livewire import fpu_stack_sequencer as stack
+
+stack.soft_mul(2.0, 3.0)
+stack.excl_mul(2.0, 3.0)
+stack.band(0xFF, 0x0F)
+stack.soft_then_band(2.0, 3.0, 0xF0, 0x0F)
+stack.soft_mul_inram(1.5, 2.0)
+</code></pre>
+
+</section>
+<section id="h2h">
+
+<h2>H2H profile</h2>
+<p>Profile drawn from consolidate / cluster artifacts in <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>. Rows are tests; columns are contenders; cells are median microseconds or <code>na:&lt;reason&gt;</code>.</p>
+<h2>FULL_CONSOLIDATE_H2H (FPU-focused)</h2>
+<div class="table-wrap"><table>
+<tr><th>test</th><th>Float</th><th>ExclFPU_Float</th><th>FloatBit</th><th>FPUStack</th><th>ExclFPU_Arith</th><th>note</th></tr>
+<tr><td>soft_float_3step</td><td><strong>0.200</strong></td><td>0.200</td><td>na:not_fpu_op</td><td>0.400</td><td>0.300</td><td>float-homed soft ≈ 200.0&nbsp;ns</td></tr>
+<tr><td>batch16_soft_mul</td><td>0.500</td><td>0.500</td><td>na:not_vec_op</td><td>0.500</td><td>0.500</td><td>≈ 500.0&nbsp;ns class</td></tr>
+<tr><td>batch16_vec_mul</td><td>0.500</td><td>0.500</td><td>na:not_vec_op</td><td>0.500</td><td>0.500</td><td>ExclFPU class win</td></tr>
+<tr><td>batch16_soft_loop</td><td>2.600</td><td>2.600</td><td>na:not_vec_op</td><td>5.100</td><td>2.600</td><td>FPUStack 5.100 vs Excl 2.600</td></tr>
+<tr><td>inram_lead_mul</td><td>2.000</td><td>2.000</td><td>na:not_lead_path</td><td>2.000</td><td>2.000</td><td>≈ 2000.0&nbsp;ns</td></tr>
+<tr><td>mixed_soft_then_band</td><td>0.400</td><td>na:not_bit_op</td><td><strong>0.200</strong></td><td>0.700</td><td>na:not_bit_op</td><td>local ALU-on-FPU ≈ 200.0&nbsp;ns</td></tr>
+<tr><td>band_literal</td><td>na:not_bit_op</td><td>na:not_bit_op</td><td><strong>0.100</strong></td><td>0.400</td><td>na:not_bit_op</td><td>FloatBit matches BinArith class ≈ 100.0&nbsp;ns</td></tr>
+</table></div>
+<h2>Cluster winners (float-homed)</h2>
+<div class="table-wrap"><table>
+<tr><th>test</th><th>winner</th><th>µs</th><th>≈ ns</th></tr>
+<tr><td>soft_float_3step</td><td>ExclFPU</td><td>0.2</td><td>200.0</td></tr>
+<tr><td>band_literal</td><td>BinArith</td><td>0.1</td><td>100.0</td></tr>
+<tr><td>mixed_soft_then_band</td><td>BinArith</td><td>0.1</td><td>100.0</td></tr>
+<tr><td>batch16_soft_mul</td><td>Float</td><td>0.7</td><td>700.0</td></tr>
+<tr><td>batch16_vec_mul</td><td>ExclFPU</td><td>0.5</td><td>500.0</td></tr>
+<tr><td>batch16_soft_loop</td><td>Float</td><td>0.75</td><td>750.0</td></tr>
+<tr><td>arm_idempotent</td><td>RustArith</td><td>0.1</td><td>100.0</td></tr>
+<tr><td>soft_then_mailbox</td><td>Float</td><td>11.0</td><td>11000.0</td></tr>
+<tr><td>soft_then_shm</td><td>Float</td><td>15.65</td><td>15650.0</td></tr>
+</table></div>
+<p>Correctness: FPU rows in <code>ALU_FPU_CORRECTNESS_REPORT</code> all passed, including <code>soft_mul_shm_inram_alias</code>, stack ops, and zero-SharedMemory in-RAM checks.</p>
+
+</section>
+<section id="philosophy">
+
+<h2>Philosophy — Attractor vs Pathfinder</h2>
+<h2>Design ideas</h2>
+<ol>
+<li><strong>A surface is a processing unit.</strong> Soft float, exclusive FPU, and a local ALU clone that participate in one stack live together so composition does not pay peer-hop tax.</li>
+<li><strong>The hot path is local memory.</strong> Process-local leads keep copy and OS shared-memory create off the winning fire path.</li>
+<li><strong>Measurement admits packages.</strong> H2H and correctness are the record of what remains poured.</li>
+<li><strong>The neurocompiler has two complementary patterns.</strong> One optimizes for speed; one optimizes for seeing the path.</li>
+<li><strong>Grid home sets Attractor bias.</strong> Here floating-point atoms are pulled first; on Arithmetic, integer/bit atoms are pulled first. The dual embedding (ALU-on-FPU / FPU-on-ALU) is shared architecture with different preference.</li>
+</ol>
+<h2>Attractor pattern (speed)</h2>
+<p>The Attractor <strong>pulls atoms to it</strong> so they form an already-together program that can be <strong>submitted to runtime right then</strong>. On this surface the Attractor neuron preferentially pulls floating-point atoms that match the received opstring into memory for zero-lookup, RAM-local fire.</p>
+<h2>Pathfinder pattern (debug, reflection, interoception)</h2>
+<p>The Pathfinder <strong>traverses the opstring quickly on the surface to plot jumps</strong> so the CPU can <strong>assemble the atoms and submit to runtime</strong> with an inspectable trail. Explicit API—not the silent product bind.</p>
+<h2>Distinction</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Attractor</th><th>Pathfinder</th></tr>
+<tr><td>Purpose</td><td>Speed</td><td>Debugging, runtime reflection, interoceptive reasoning</td></tr>
+<tr><td>Motion</td><td>Pull atoms into a together program (float-first here)</td><td>Traverse opstring; plot jumps</td></tr>
+<tr><td>Submission</td><td>Immediate fire after pull-to-memory</td><td>Assemble with recorded hops, then submit</td></tr>
+<tr><td>Product default</td><td>Yes</td><td>No (explicit call)</td></tr>
+</table></div>
+
+</section>
+<section id="grid-symmetry">
+
+<h2>Grid symmetry — ALU and FPU dual embedding</h2>
+<p>Each surface embeds the other. The Arithmetic Surface hosts an FPU clone; the Floating Surface hosts an ALU clone. In DAGNES terms they are the same kind of networked grid cell—runtime-ready program atoms under Hilbert routing—distinguished by <em>where</em> they sit on the grid and which atom class the local Attractor neuron is biased to pull first.</p>
+<p>On the Floating Surface the Attractor neuron is positioned so that <strong>floating-point arithmetic</strong> is pulled into memory first (fastest attractor match to the received opstring). Integer/bit atoms remain available via the owned float_bit_alu clone, but they are not the first pull.</p>
+<p>Symmetrically, the Arithmetic Surface carries a local FPU (exclusive_fpu clone). The packages are dual embeddings of the same DAGNES idea; only the home cell on the grid—and therefore which atom class the Attractor pulls first—differs.</p>
+<p>Hilbert find and JUMP stamps resolve destination neuron coordinates in activation space for CPU-resident routing. Relative to an exhaustive walk of the local neuron neighborhood, a successful stamp is estimated at <strong>fractions of a nanosecond to about 1&nbsp;ns</strong> of incremental routing work (order-of-magnitude estimate for the geometry step itself). Avoiding a wrong-surface or IPC detour saves far more, as measured below.</p>
+<h3>Estimated savings scale (nanoseconds)</h3>
+<p>Conversions use consolidate/cluster H2H median times (µs × 1000 = ns). Values are rounded to 0.1&nbsp;ns where the source resolution supports it; cross-surface mailbox/SHM rows show the cost of leaving the local RAM chart.</p>
+<div class="table-wrap"><table>
+<tr><th>Comparison</th><th>Faster path</th><th>Slower / alternate</th><th>Estimated savings</th></tr>
+<tr><td>Preferred bit atom (local attractor pull)</td><td>BinArith / FloatBit band ≈ 100.0&nbsp;ns</td><td>—</td><td>baseline local pull</td></tr>
+<tr><td>Preferred soft-float atom (float-homed attractor)</td><td>Float / ExclFPU soft_float_3step ≈ 200.0&nbsp;ns</td><td>Same soft via ALUStack ≈ 700.0&nbsp;ns</td><td>≈ <strong>500.0&nbsp;ns</strong> when float is first pull vs integer-homed stack sequencing</td></tr>
+<tr><td>Mixed soft-then-band</td><td>FloatBit ≈ 200.0&nbsp;ns</td><td>ALUStack ≈ 900.0&nbsp;ns</td><td>≈ <strong>700.0&nbsp;ns</strong> when the grid home matches the mix</td></tr>
+<tr><td>batch16 soft loop</td><td>ExclFPU / Float ≈ 2600.0&nbsp;ns</td><td>ALUStack ≈ 7300.0&nbsp;ns</td><td>≈ <strong>4700.0&nbsp;ns</strong> float-homed vs integer-homed stack loop</td></tr>
+<tr><td>Local soft vs soft_then_mailbox</td><td>Local soft ≈ 200.0&nbsp;ns</td><td>Mailbox path ≈ 11000.0&nbsp;ns</td><td>≈ <strong>10800.0&nbsp;ns</strong> staying on-surface in RAM</td></tr>
+<tr><td>Local soft vs soft_then_shm</td><td>Local soft ≈ 200.0&nbsp;ns</td><td>SHM path ≈ 15650.0&nbsp;ns</td><td>≈ <strong>15450.0&nbsp;ns</strong> avoiding OS shared-memory detour</td></tr>
+<tr><td>Hilbert JUMP vs exhaustive neuron walk (estimate)</td><td>Successful find+JUMP</td><td>Linear neighborhood search</td><td>≈ <strong>0.1–1.0&nbsp;ns</strong> per successful route stamp (geometry increment; not a full H2H wall row)</td></tr>
+</table></div>
+<p>Reading the table as grid law: place the Attractor where the dominant arithmetic lives (integer on ALU, floating-point on FPU), keep the other unit as a local clone, and Hilbert routing plus Attractor pull keep execution in RAM. The largest measured savings are thousands of nanoseconds when a peer mailbox/SHM hop is avoided; the Hilbert stamp itself is the sub-nanosecond-to-nanosecond accelerator on top of that placement.</p>
+<p>Source artifacts: <code>FULL_CONSOLIDATE_H2H</code>, <code>FULL_CLUSTER_H2H_WINNERS</code> under <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>.</p>
+
+</section>
+
+<section id="memory-lease-gateway">
+<h2>Memory lease gateway</h2>
+<p>Both Arithmetic and Floating surfaces sit behind the same <strong>memory lease gateway</strong> pattern in DAGNES. The gateway is the ingress that attaches peers to Memory <em>region leases</em>—opaque descriptors for a leased addressable region—not a bus that carries hot operands on every fire.</p>
+<p><strong>Yes — the memory lease gateway is the interface to these surfaces</strong> on the Memory fabric: it is how Arithmetic and Floating (and their dual-embedded clones) are attached, authorized, and addressed as leased regions in DAGNES. Atom APIs and Attractor/Pathfinder fire are the execution face <em>on</em> the surface once that interface has placed the local chart in reach; they are not a second, competing gateway.</p>
+
+<h3>What the gateway is</h3>
+<p>A <strong>Memory lease</strong> is a time-bounded, peer-scoped grant to a region (capacity, mode, epoch, attachers). Central / gateway dispatch records who may RESERVE, ATTACH, TOUCH, READ/WRITE, COMMIT, or RELEASE that region. The lease document answers <em>who may touch which region</em>; it does not, on the product path, replace process-local atom evaluation.</p>
+
+<h3>How it relates to fire</h3>
+<ol>
+<li><strong>Attach (metadata).</strong> A caller may obtain or refresh a lease descriptor through the gateway so peers agree on region identity and epoch.</li>
+<li><strong>Lead / local chart.</strong> For same-process stacks, operands are written into the process-local chart—operator RAM and/or <code>_InRamLead</code>—addressed for CPU-resident fire.</li>
+<li><strong>Attractor submit.</strong> Hilbert find + JUMP and the Attractor neuron pull opstring-matching atoms into that local memory and submit to runtime (zero-lookup relative to grid search).</li>
+<li><strong>Lease opacity.</strong> The lease descriptor is not handed to Rust as an operand channel; soft and bit atoms do not require a region READ of the full corpus on each warm fire.</li>
+</ol>
+
+<h3>Dual role: hot vs idle</h3>
+<p>Hot search/fire prefers <code>from_ram</code> / in-process buffers (pour_ms and lease hex-READ taxes stay off the winning path). Idle or optimize roles may refresh witnesses or operator documents through slower channels. That dual role keeps the gateway useful for attach and capacity without making SharedMemory or lease hex I/O the product evaluator.</p>
+
+<h3>When a lease is on the path vs off it</h3>
+<div class="table-wrap"><table>
+<tr><th>Situation</th><th>Lease gateway role</th><th>Hot path</th></tr>
+<tr><td>Same-process ALU/FPU stack fire</td><td>Optional attach / descriptor only</td><td><code>_InRamLead</code> / local callables / Attractor tape</td></tr>
+<tr><td>Operator warm (vertical stack)</td><td>Lease attach may appear as metadata while operators materialize in RAM</td><td>Callable dispatch from armed <code>VERTICAL_STACK</code> / soft ops</td></tr>
+<tr><td>Cross-peer region share</td><td>RESERVE / ATTACH / epoch on Memory region lease</td><td>Still prefer local charts for evaluation; region I/O is transport, not attractor geometry</td></tr>
+<tr><td>Rust arm (in-process PyO3)</td><td>No region lease as Rust operand bus</td><td>In-process call; optional private fence buffer</td></tr>
+</table></div>
+
+<h3>Surface-specific note</h3>
+<p class="surface-note">On the Floating Surface, soft-float and exclusive-FPU atoms and the float_bit_alu clone fire through local charts. Gateway Memory leases may appear for peer attach or capacity, but soft_mul / in-RAM lead fire does not use lease hex READ as the warm evaluator; mailbox/SHM paths remain measured contenders, not the lease-gateway definition of hot fire.</p>
+
+<p>Together with grid symmetry (ALU embeds FPU; FPU embeds ALU), the memory lease gateway is the shared authorization/attach façade. Placement on the grid sets which atom class the Attractor pulls first; the gateway does not change that preference—it only gates who may attach to which Memory region when a lease is required.</p>
+</section>
+
+<footer class="note">
+  Documentation only — descriptive reference for what the surface is and how it works.
+  Measurement artifacts: <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>.
+  Guide document: <code>Livewire Arithmetic Surface/DOCS/ALU_DOCUMENTATION.html</code>.
+</footer>
+</main>
+</div>
+</body>
+</html>

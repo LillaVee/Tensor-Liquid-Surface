@@ -1,0 +1,41 @@
+NOTICE — Livewire Tensor Liquid Surface (Tensor Unit)
+
+================================================================================
+FIRST-PARTY
+================================================================================
+Livewire Tensor Liquid Surface, including livewire/, DOCS/, API/, install scripts,
+the tu_gemm native module sources in this tree, and the owned ternary_alu package
+under owned/ternary_alu (wheel published to wheels/), are Copyright © 2026 Jeremy Harford & Lilian Harford
+and licensed under the Harford Tensor Surface License (see LICENSE).
+
+Required attribution:
+  © 2026 Jeremy Harford & Lilian Harford
+
+================================================================================
+THIRD-PARTY
+================================================================================
+Redistributions must retain the license texts under licenses/third_party/ for the
+components listed below (and any others introduced by your environment's NumPy/BLAS build).
+
+Rust / native build dependencies (from livewire/exclusive_tu/compiled_gemm/native/Cargo.lock):
+  See licenses/third_party/ for per-crate texts (MIT and/or Apache-2.0 unless noted).
+  Notable expressions:
+  - pyo3 and related crates: MIT OR Apache-2.0
+  - rust numpy crate: BSD-2-Clause
+  - ndarray, matrixmultiply, num-*: MIT OR Apache-2.0 (or MIT/Apache-2.0)
+  - memoffset: MIT
+  - unicode-ident: (MIT OR Apache-2.0) AND Unicode-3.0
+  - target-lexicon: Apache-2.0 WITH LLVM-exception
+
+Python runtime dependencies:
+  - numpy: BSD-3-Clause AND bundled notices (0BSD, MIT, Zlib, CC0-1.0) — see
+    licenses/third_party/numpy-python.txt
+  - maturin (build-only, if used to build tu_gemm): MIT OR Apache-2.0
+
+System / proprietary (not redistributed by this project):
+  - Python: PSF License Agreement (and Tcl/Tk for tkinter when used)
+  - Microsoft Windows APIs: host OS license
+  - NVIDIA CUDA / drivers: NVIDIA EULA (required only when GPU features are used)
+
+Host BLAS behind NumPy (MKL, OpenBLAS, etc.) is determined by the NumPy build on the
+target machine and may impose additional notices.

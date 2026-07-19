@@ -1,0 +1,18 @@
+[package]
+name = "tu_gemm"
+version = "1.0.0"
+edition = "2021"
+license = "LicenseRef-Harford-Tensor-Surface"
+
+[lib]
+name = "tu_gemm"
+crate-type = ["cdylib"]
+
+[dependencies]
+numpy = "0.23"
+pyo3 = { version = "0.23", features = ["extension-module"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

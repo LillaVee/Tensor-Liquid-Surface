@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke-windows-cp312:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install NumPy + ternary_alu wheel + API
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip wheel
+          python -m pip install "numpy>=1.23"
+          $tw = Get-ChildItem -Path wheels -Filter "ternary_alu-*.whl" | Select-Object -First 1
+          if (-not $tw) { throw "missing wheels/ternary_alu-*.whl" }
+          python -m pip install --force-reinstall $tw.FullName
+          $gw = Get-ChildItem -Path "livewire/exclusive_tu/compiled_gemm/native/dist" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($gw) {
+            python -m pip install --force-reinstall $gw.FullName
+          } else {
+            Write-Host "WARNING: no prebuilt tu_gemm wheel; API smoke may fail without native module"
+          }
+          python -m pip install -e API
+
+      - name: API smoke matmul
+        shell: pwsh
+        env:
+          WET_TENSOR_ROOT: ${{ github.workspace }}
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python API/tests/test_smoke_matmul.py

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vector Surface (VPU) Documentation</title>
+<style>
+:root {
+  --bg: #f7f4ef;
+  --ink: #1a1a1a;
+  --muted: #5a564e;
+  --line: #d9d2c5;
+  --card: #fffdf8;
+  --accent: #1f4f6b;
+  --kid: #3d6b4f;
+  --eng: #2a4a6b;
+  --math: #5a3d6b;
+  --agent: #6b4a2a;
+  --code-bg: #1e1e1e;
+  --code-ink: #e8e6e1;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+.wrap { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; min-height: 100vh; }
+nav.toc {
+  position: sticky; top: 0; align-self: start;
+  height: 100vh; overflow: auto;
+  padding: 1.5rem 1rem 2rem 1.25rem;
+  border-right: 1px solid var(--line);
+  background: var(--card);
+}
+nav.toc h1 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--accent); }
+nav.toc .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li { margin: 0.35rem 0; }
+nav.toc a { color: var(--ink); text-decoration: none; font-size: 0.92rem; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 52rem; }
+header.doc-hero h1 { font-size: 2rem; margin: 0 0 0.35rem; }
+header.doc-hero p { color: var(--muted); margin: 0 0 1.5rem; }
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+section > h2:first-child { margin-top: 0; color: var(--accent); }
+h2, h3, h4 { line-height: 1.25; }
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: #efeae0;
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  border-radius: 6px;
+}
+pre code { background: transparent; color: inherit; padding: 0; font-size: 0.82rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid var(--line); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+th { background: #efeae0; }
+.voice { padding-left: 0.75rem; border-left: 3px solid var(--line); margin: 0.65rem 0; }
+.voice-kid { border-color: var(--kid); }
+.voice-eng { border-color: var(--eng); }
+.voice-math { border-color: var(--math); }
+.voice-agent { border-color: var(--agent); }
+.rev-note { font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0.75rem; }
+footer.note { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+  nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Table of contents">
+  <h1>Vector Surface (VPU) Documentation</h1>
+  <p class="sub">ALU/FPU-parallel multi-pass reference: concepts through wires, four voices, Vector differences, usage, H2H, philosophy.</p>
+  <ol>
+<li><a href="#pass1">Pass 1 — Central concepts</a></li>
+<li><a href="#pass2">Pass 2 — Subconcepts</a></li>
+<li><a href="#pass3">Pass 3 — Mechanisms</a></li>
+<li><a href="#pass4">Pass 4 — Wires</a></li>
+<li><a href="#pass5">Pass 5 — Four voices</a></li>
+<li><a href="#whats-different">What's different about Vector Surface</a></li>
+<li><a href="#stride-layout">Stride, SoA layout, and held views</a></li>
+<li><a href="#usage">Usage examples</a></li>
+<li><a href="#h2h">H2H profile</a></li>
+<li><a href="#philosophy">Philosophy — Attractor vs Pathfinder</a></li>
+<li><a href="#grid-symmetry">Grid symmetry — asymmetric VPU clones</a></li>
+<li><a href="#memory-lease-gateway">Memory lease gateway</a></li>
+<li><a href="#savings">Estimated savings scale</a></li>
+  </ol>
+</nav>
+<main>
+<header class="doc-hero">
+  <h1>Vector Surface (VPU) Documentation</h1>
+  <p>Self-contained reference for <strong>Livewire Vector Liquid Surface</strong>, structured like the Arithmetic (ALU) and Floating (FPU) guides. Cadence: 10× alternating FBF (correctness / completeness / detail) plus two voice revisions on the Vector-difference section. Hilbert / Neurocompiler / neurons holy.</p>
+</header>
+
+<section id="pass1">
+<h2>Pass 1 — Central concepts</h2>
+<h2>A — What this surface is</h2>
+<p>The Livewire Vector Liquid Surface is part of a Distributed Algorithmic-Hilbert-Geometry Networked Executive Surfaces (DAGNES) architecture: a networked system of grids mapping runtime-ready executable program atoms whose domain is <strong>float-vector and geometry</strong> work (SoA lanes, FMA/dot/axpy, normalize/rsqrt, gather/scatter, burst tiles), plus arming of a vertical operator stack. Soft-float and bit steps that belong to a VPU-local stack are provided by <strong>owned nested FPU and nested ALU clones</strong> so the stack remains one processing unit on this surface.</p>
+<p>A string of neurons that realizes Hilbert geometry accelerates routing of program atoms: nearest-shape find and JUMP stamps locate destination neuron coordinates in activation space directly, enabling CPU-resident acceleration, and atoms coalesce toward an attractor without exhaustive linear search of the grid, yielding rapid zero-lookup execution that remains in RAM. Between the two runtime pipelines, the distinguishing property of the Attractor path is that its Attractor neuron pulls into memory those atoms that match the received opstring instruction—on this surface with <strong>float-vector-first</strong> bias.</p>
+<h2>B — How ownership is organized</h2>
+<p>The product tree holds <strong>winner packages</strong> measured by Vector H2H: <code>vector_surface</code> (public façade), <code>exclusive_vpu</code> (executioner), nested <code>nested_fpu</code> / <code>nested_alu</code> clones, <code>geometry_unit</code>, <code>gather_scatter</code>, and <code>vpu_stack_sequencer</code>. Packages that lost or were superseded (including SHM-class bounce paths) live as Historical contenders, outside the product pour.</p>
+<h2>C — How the hot path holds data</h2>
+<p>On the hot path, SoA lanes and scalar pairs live in <strong>process-local RAM</strong> (<code>_InRamLead</code> and numpy chart buffers). Product layout is <code>PRODUCT_LAYOUT = soa_dense_default_stride_only_when_source_interleaved</code>: contiguous SoA is the default; the stride-2 gather API is for interleaved/AoS sources, not a permanent tax on dense product charts. Gateway or Memory leases appear as <strong>descriptors</strong> for attach/metadata; they are not the hot payload channel for vector fire. Staging SharedMemory windows used in H2H are Historical only (FBF: <code>PRODUCT_SHM = False</code> / <code>staging_shm_is_product=False</code>).</p>
+<h2>D — How a stack is sequenced</h2>
+<p><code>vpu_stack_sequencer</code> orders local work as <strong>vec_float</strong>, then <strong>local_bit</strong> (nested ALU), then optional arm. The next step of a stacked program is another atom on this surface, not a cross-surface pipe.</p>
+<h2>E — How programs reach runtime (two patterns)</h2>
+<p>The neurocompiler exposes two distinct patterns:</p>
+<ul>
+<li><strong>Attractor</strong> — pulls atoms into an already-together program so that program can be submitted to runtime immediately (<code>compile_attract</code> → <code>fire_tape</code> / <code>lean_fire</code> / <code>product_chain</code>). This pattern is for <strong>speed</strong>.</li>
+<li><strong>Pathfinder</strong> — traverses the opstring on the surface to plot jumps so the CPU can assemble the atoms and submit to runtime (<code>chain_pathfind</code>). This pattern is for <strong>debugging, runtime reflection, and interoceptive reasoning</strong>.</li>
+</ul>
+<p>Local Vector Attractor fire does <strong>not</strong> require Central MicroNN on every normalize/dot; Central <code>compile_attractor::vector_surface</code> remains the cross-kernel opstring ingress when needed.</p>
+<h2>F — How dual embeddings coexist with Arithmetic and Floating</h2>
+<p>Vector <strong>owns</strong> nested FPU and nested ALU clones (asymmetric extension). ALU↔FPU pairwise dual embedding remains as documented on those surfaces; Arithmetic and Floating are <strong>not</strong> required to embed a VPU clone. Python hosts the attractor partition; nested clones supply float and bit atoms without leaving the Vector tree.</p>
+<h2>G — How evidence shaped the surface</h2>
+<p>Correctness checks and <code>VECTOR_CLUSTER_H2H</code> tables (tests as rows, contenders as columns, cells as median µs; <code>p:</code> marks proxy fill-ins for non-native ops) are the empirical record of what stayed poured—gather/geom unlock at INTERFACE_VERSION=3, prestacked burst fuse, InRam product lead, fair stride H2H + SoA/<code>PRODUCT_LAYOUT</code> / held views, and demotion of warm prefetch / per-call list stacking / RF pack-on-hot-mul / unfair “route stride to FPU”.</p>
+</section>
+
+<section id="pass2">
+<h2>Pass 2 — Subconcepts</h2>
+<h2>A — Identity</h2>
+<ul>
+<li><strong>A1 Surface root</strong> — <code>Livewire Vector Liquid Surface/livewire/</code>.</li>
+<li><strong>A2 Naming</strong> — VPU, Vector Surface, Vector Liquid Surface, exclusive_vpu.</li>
+<li><strong>A3 Domain boundary</strong> — Scalar soft-float winners are documented on Livefire Floating Surface; bit winners on Livewire Arithmetic Surface. This surface owns vector/geometry atoms and <em>clones</em> of FPU/ALU for local stacks.</li>
+</ul>
+<h2>B — Ownership</h2>
+<ul>
+<li><strong>B1 <code>vector_surface</code></strong> — Public façade; float-vec-first Attractor home.</li>
+<li><strong>B2 <code>exclusive_vpu</code></strong> — Serves vector_surface ONLY; executioner kernels.</li>
+<li><strong>B3 <code>nested_fpu</code></strong> — Twin of Float exclusive soft/vec atoms (<code>fp_mul_vec</code>, <code>fp_fma_vec</code>, <code>fp_dot</code>, <code>fp_axpy</code>, …).</li>
+<li><strong>B4 <code>nested_alu</code> / <code>bit_alu</code></strong> — Twin of Arithmetic bit atoms for local stacks.</li>
+<li><strong>B5 Historical</strong> — SHMHist-class bounce paths; list-burst without prestack as non-P0.</li>
+</ul>
+<h2>C — In-process memory</h2>
+<ul>
+<li><strong>C1 <code>_InRamLead</code></strong> — Process-local float64 pair + SoA slabs; <code>host_write_signal_fire</code> with same-process mul bypass.</li>
+<li><strong>C2 SoA chart</strong> — Contiguous numpy lanes by default (<code>PRODUCT_LAYOUT</code>). When the source is interleaved, stride-2 <code>gather_stride2_wire</code> / <code>gather_stride2_views</code> avoid RF pack-then-mul; hot loops should hold views once and call <code>v_mul_held</code> / contig <code>v_mul_vec</code>. Optional <code>dtype=np.float32</code> on pre-typed arrays (cast-every-call is non-product).</li>
+<li><strong>C3 Lease opacity</strong> — Lease descriptors describe regions; they are not the operand bus for VPU fire.</li>
+</ul>
+<h2>D — Sequencing</h2>
+<ul>
+<li><strong>D1 Sequencer API</strong> — vec mul/add/fma/dot/axpy/normalize/cross/burst, then local band / soft_then_band.</li>
+<li><strong>D2 Order</strong> — vec_float → local_bit → optional arm.</li>
+<li><strong>D3 Locality</strong> — Stack composition imports only packages under this surface’s <code>livewire/</code>.</li>
+</ul>
+<h2>E — Neurocompiler patterns</h2>
+<ul>
+<li><strong>E1 <code>compile_attract</code> / <code>fire_tape</code></strong> — Names resolve once; tape of <code>(fn, step)</code>.</li>
+<li><strong>E2 <code>product_chain</code> / <code>lean_fire</code></strong> — Product bind; lean returns bare result (no dict wrap).</li>
+<li><strong>E3 <code>chain_pathfind</code></strong> — Explicit pathfinder; <code>NEURON_LAYER</code> trail.</li>
+<li><strong>E4 Tape cache</strong> — <code>_TAPE_BY_STEPS_ID</code> keeps compiled pointers flowing when the same steps list repeats.</li>
+</ul>
+<h2>F — Nested clones and geometry</h2>
+<ul>
+<li><strong>F1 Nested FPU</strong> — Float-homed algebra for lanes; FMA bypass (no RF write-back between mul and add).</li>
+<li><strong>F2 Nested ALU</strong> — Bit atoms for mixed soft_then_band without leaving Vector.</li>
+<li><strong>F3 Geometry unit</strong> — T-junction <code>rsqrt_fire</code> / fused <code>normalize_fire</code>.</li>
+<li><strong>F4 Gather/scatter</strong> — Stride-2 address hardwire; no Python index loop on hot path.</li>
+</ul>
+<h2>G — Evidence</h2>
+<ul>
+<li><strong>G1</strong> <code>VECTOR_CLUSTER_H2H.md</code> — 18 tests × 11 contenders.</li>
+<li><strong>G2</strong> <code>CLUSTER_PERFORMANCE.md</code> — per-test native winners.</li>
+<li><strong>G3</strong> <code>VPU_PERF_BUILD_PLAN_FBF.md</code> — FBF-corrected build order and anti-patterns.</li><li><strong>G4</strong> <code>VECTOR_STRIDE_OPT_PLAN_FBF.md</code> — fair stride H2H, SoA default, held views, f32 opt-in, compiled gather deferred.</li>
+</ul>
+</section>
+
+<section id="pass3">
+<h2>Pass 3 — Mechanisms</h2>
+<h2>1. Vector lane evaluation</h2>
+<p>Module <code>exclusive_vpu.soft_vector</code> implements executioner kernels. Contiguous mul/add call nested FPU directly. Strided mul/add use <code>gather_scatter</code> views (<code>reshape → [::2][:n]</code>) then <code>fp_mul_vec</code> — no RF <code>copyto</code> on the hot mul. Caller-held path: <code>gather_stride2_views(a,b,n)</code> once, then <code>v_mul_held(la,lb)</code>. Fair H2H law: float contenders on <code>v_mul_stride2_1k</code> must multiply true stride views (<code>a2[::2][:N]</code>), not contig buffers that invent a “route to FPU” win. Compiled gather/mul remains deferred while held-view InRamVPU stays at NumPy class. Representative atoms: <code>v_mul</code>, <code>v_add</code>, <code>v_mul_vec</code>, <code>v_add_vec</code>, <code>v_mul_held</code>, <code>v_fma</code>, <code>v_dot</code>, <code>v_axpy</code>, <code>v_len2_soa</code>, <code>v_cross_soa</code>, <code>v_burst_fire</code>.</p>
+<h2>2. Geometry T-junction</h2>
+<p>Module <code>geometry_unit</code> takes normalize/rsqrt off the general loop: single asarray boundary, fused len2 + reciprocal sqrt + scale (<code>normalize_fire</code>). Optional Newton refinement; product fast path matches NumPy shape (newton off).</p>
+<h2>3. Vertical fire</h2>
+<p>Module <code>vertical_fire</code> arms and runs multi-step programs.</p>
+<p>1. <strong>Arm.</strong> <code>arm_vertical_stack</code> fills <code>VERTICAL_STACK</code>.</p>
+<p>2. <strong>Attractor evaluation.</strong> <code>compile_attract(steps)</code> builds a callable tape; <code>fire_tape</code> walks with <code>"out"</code> accumulator wiring; <code>_is_out</code> is hoisted (not redefined per step).</p>
+<p>3. <strong>Lean fire.</strong> <code>lean_fire</code> returns the bare result for InRam/H2H hot callers.</p>
+<p>4. <strong>Pathfinder evaluation.</strong> <code>chain_pathfind</code> updates <code>NEURON_LAYER</code> with an inspectable trail.</p>
+<p><code>product_chain</code> is bound to attractor while <code>PRODUCT_CHAIN_MODE == "attractor"</code>.</p>
+<h2>4. Nested FPU / ALU soft fire</h2>
+<p>Nested FPU provides <code>fp_mul_vec</code>, <code>fp_fma_vec</code>, <code>fp_dot</code>, <code>fp_axpy</code> (no <code>full_like</code> alloc), <code>fp_rsqrt_vec</code>. Nested ALU provides <code>band</code> / <code>band_literal</code> for local bit steps. InRam lead: <code>host_write_signal_fire</code> writes the lead witness then fires mul in-process (bypass ctypes round-trip on hot mul).</p>
+<h2>5. Burst product path</h2>
+<p><code>v_burst_fire</code>: if both operands are rank≥2 ndarrays, one fused <code>fp_mul_vec</code>; if lists, legacy zip of per-tile muls. Per-call <code>np.stack</code> on lists is rejected (measured slower). Warm prefetch is deferred.</p>
+<h2>6. Data movement summary</h2>
+<div class="table-wrap"><table>
+<tr><th>Path</th><th>Movement</th></tr>
+<tr><td>Contig vec op</td><td>SoA lanes → nested FPU → result lanes (in-process)</td></tr>
+<tr><td>Stride-2 mul</td><td>View gather (<code>[::2]</code>) → nested FPU; optional held views → <code>v_mul_held</code>; no RF pack-then-mul</td></tr><tr><td>Product dense SoA</td><td>Contig lanes in <code>_InRamLead</code> / chart buffers (<code>PRODUCT_LAYOUT</code>); stride API only if source interleaved</td></tr>
+<tr><td>Normalize</td><td>SoA → geometry fused kernel → SoA</td></tr>
+<tr><td>InRam scalar mul</td><td>Lead write_pair + signal → fp_mul → result scalar</td></tr>
+<tr><td>SHMHist</td><td>Deliberate copy bounce (Historical contender only)</td></tr>
+<tr><td>Attractor</td><td>opstring → pull matching atoms → tape fire in RAM</td></tr>
+<tr><td>Pathfinder</td><td>opstring → hop execute → NEURON_LAYER trail</td></tr>
+</table></div>
+</section>
+
+<section id="pass4">
+<h2>Pass 4 — Wires</h2>
+<h2>Directory layout</h2>
+<pre><code>Livewire Vector Liquid Surface/
+  livewire/
+    vector_surface/          # public façade
+    exclusive_vpu/           # executioner (OWNER_ONLY)
+      interface.py           # INTERFACE_VERSION=3, PRODUCT_LAYOUT, PRODUCT_SHM, OPS
+      soft_vector.py
+      geometry_unit.py
+      gather_scatter.py
+      vertical_fire.py
+      inram_lead.py
+      pipes.py
+      nested_fpu/
+      nested_alu/
+    vpu_stack_sequencer.py
+  DOCS/VECTOR_DOCUMENTATION.html
+  VECTOR_CLUSTER_H2H.md
+  CLUSTER_PERFORMANCE.md
+</code></pre>
+<h2>Callable map</h2>
+<div class="table-wrap"><table>
+<tr><th>Symbol</th><th>Module</th><th>Role</th></tr>
+<tr><td><code>v_mul_vec</code> / <code>v_add_vec</code></td><td>soft_vector</td><td>Lane mul/add (+ stride gather; optional dtype=)</td></tr><tr><td><code>v_mul_held</code></td><td>soft_vector</td><td>Contig mul on caller-held stride views</td></tr><tr><td><code>gather_stride2_views</code></td><td>gather_scatter</td><td>Hold la,lb once for hot loops</td></tr>
+<tr><td><code>v_fma</code> / <code>v_dot</code> / <code>v_axpy</code></td><td>soft_vector</td><td>FMA / BLAS-class</td></tr>
+<tr><td><code>v_normalize_fast</code></td><td>soft_vector → geometry_unit</td><td>Fused normalize</td></tr>
+<tr><td><code>v_burst_fire</code></td><td>soft_vector</td><td>Prestacked fuse / list zip</td></tr>
+<tr><td><code>v_gather</code> / <code>v_scatter</code></td><td>soft_vector</td><td>Index gather/scatter</td></tr>
+<tr><td><code>compile_attract</code> / <code>fire_tape</code></td><td>vertical_fire</td><td>Attractor tape</td></tr>
+<tr><td><code>lean_fire</code> / <code>product_chain</code></td><td>vertical_fire</td><td>Product / lean</td></tr>
+<tr><td><code>chain_pathfind</code></td><td>vertical_fire</td><td>Explicit Pathfinder</td></tr>
+<tr><td><code>host_write_signal_fire</code></td><td>pipes</td><td>InRam product lead</td></tr>
+<tr><td><code>soft_then_shm_historical</code></td><td>pipes</td><td>Historical contender</td></tr>
+</table></div>
+<h2>_InRamLead fields</h2>
+<ul>
+<li><code>_arr</code> — float64 pair + result/meta slots</li>
+<li><code>_flag</code> — idle / work-ready / result-ready</li>
+<li><code>_soa_x/_soa_y/_soa_z</code> — process-local SoA slabs</li>
+</ul>
+<h2>From opstring to runtime</h2>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Wire sequence</th></tr>
+<tr><td>Attractor</td><td>opstring → pull float-vector-matching atoms → coalesce tape → fire (lean optional)</td></tr>
+<tr><td>Pathfinder</td><td>opstring → hop execute → <code>NEURON_LAYER</code> trail → submit with reflection</td></tr>
+</table></div>
+<h2>Evidence files</h2>
+<ul>
+<li><code>VECTOR_CLUSTER_H2H.md</code> / <code>.json</code></li>
+<li><code>CLUSTER_PERFORMANCE.md</code></li>
+<li><code>Wet/output/.../VPU_PERF_BUILD_PLAN_FBF.md</code></li>
+<li><code>Wet/output/.../FBF_X10_VPU_PERF_CLAIMS_PLAN.json</code></li>
+</ul>
+</section>
+
+<section id="pass5">
+<h2>Pass 5 — Four voices</h2>
+<h2>1. What the Vector Surface is</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This surface is one workshop in a bigger DAGNES network. Here the pieces do many floats at once—rows of numbers—and geometry like “make this arrow length one.” A short string of neurons gives the space a Hilbert shape, so finding the next piece is a direct jump. Matching pieces gather into memory for fast work that stays in RAM. Float and bit helpers live on shelves inside this shop so the whole stack stays one unit.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within DAGNES, Livewire Vector Liquid Surface hosts float-vector and geometry atoms and arms a vertical operator stack. Hilbert find + JUMP stamps resolve neuron coordinates for CPU-resident dispatch; matching atoms coalesce toward an Attractor for zero-lookup execution in RAM. Owned nested FPU and nested ALU clones keep a VPU-local stack a single processing unit. Pathfinder remains the explicit reflective pipeline; Attractor is the product speed path with float-vector-first bias.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H be the real Hilbert space of square-summable activations on this DAGNES lattice. A finite string of neurons realizes the local Hilbert chart for routing. The neurocompiler is a map on H sending an opstring-shaped query to destination coordinates without exhaustive search. The Attractor is the contraction A toward ψ★ ∈ H that pulls float-vector-matching atoms into memory for zero-lookup evaluation on the process-local chart. Completeness under the activation norm makes H a Hilbert space in the strict sense.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Vector Surface = DAGNES grid of runtime-ready vector/geometry atoms, nested FPU+ALU clones, Hilbert find+JUMP, Attractor coalescence into RAM (float_vec_first). Pathfinder = reflective trail. Product bind = Attractor.</p>
+
+<h2>2. Process-local leads</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+When a fast vector step runs, its lanes sit in a notebook that belongs to this program’s memory. The Hilbert jump already pointed at the right place, so it does not mail the numbers through a shared hallway.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Process-local leads (_InRamLead and SoA buffers) are the working chart of H on the hot path. Hilbert-routed Attractor coalescence yields zero-lookup fire without OS SharedMemory on the winning path; gateway leases remain descriptor metadata.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+The in-RAM lead is a finite local frame of H. After JUMP stamps fix coordinates, evaluation is an in-place update on that frame. Cross-process shared memory is an optional change of chart, not a factor of same-process evaluation in H.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Hot SoA/scalars live in process-local lead RAM after Attractor pull. SHM create on that path is outside product geometry (SHMHist contender only).</p>
+
+<h2>3. Attractor and Pathfinder</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Attractor means: a special neuron pulls in the vector pieces that match the instruction, puts them in memory, and runs them right away. Pathfinder means: walk the instruction, leave footprints, and explain what happened.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Attractor compiles matching atoms into a together program and submits immediately (tape / lean_fire). Pathfinder traverses the opstring, plots JUMP/neuron hops into NEURON_LAYER, and returns an inspectable trail. Product bind is Attractor; Pathfinder is explicit. Local fire does not require Central MicroNN.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+In H, Attractor is the contraction A: opstring → ψ★ selecting float-vector atom coordinates for immediate evaluation. Pathfinder is a recorded path γ ⊂ H maximizing reconstructibility. Same Hilbert space; different pipeline purpose.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Attractor: pull → coalesce → fire now. Pathfinder: traverse → trail → reflect. Same Hilbert substrate; Vector bias = float_vec_first.</p>
+
+<h2>4. Why winners define the tree</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The tools that won the timing races stay on this workbench. Their times are in the H2H tables. The others stay in the Historical museum.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+H2H (tests × contenders, median µs; p: proxy for non-native) admits which atoms remain poured. Winners stay under livewire/; demotions are Historical.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Admission is an empirical argmin of latency over contenders equivalent under correctness tests against reference oracles. Retained winners form the practical working frame of H for this surface’s poured basis.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Poured Vector tree matches VECTOR_CLUSTER_H2H / CLUSTER_PERFORMANCE—exclusive_vpu, nested clones, geometry, gather, InRam lead—inside DAGNES Hilbert routing.</p>
+</section>
+
+<section id="whats-different">
+<h2>What's different about Vector Surface</h2>
+<p>This section is Vector-specific. It has no identical ALU/FPU twin paragraph: it states how VPU extends the grid. Four voices follow; mathematician and academic software engineer texts received <strong>two revision passes</strong> for completeness (revision markers below).</p>
+
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Vector Surface is a third workshop. It does many floats at once—lanes of numbers—and it keeps its own float helper and bit helper inside so it does not have to walk to the other shops for every step. ALU and FPU still help each other as twins; Vector owns clones but does not force ALU/FPU to embed a Vector twin.</p>
+
+<p class="rev-note">Academic software engineer — revision 2 of 2 (completeness: APIs, asymmetry, anti-patterns, build order).</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within DAGNES, Livewire Vector Liquid Surface is the float-vector-homed grid (OWNER_ONLY=vector_surface, INTERFACE_VERSION=3). Product packages live under livewire/exclusive_vpu: soft_vector (executioner kernels), nested_fpu / nested_alu (owned twins of Float exclusive soft and Arithmetic bit atoms), geometry_unit (T-junction rsqrt/normalize), gather_scatter (stride-2 hardwire without RF re-pack), vertical_fire (compile_attract / fire_tape / lean_fire / product_chain; Pathfinder explicit), inram_lead + pipes (process-local lead; same-process mul bypass; SHMHist contender only), and vpu_stack_sequencer (vec_float → local_bit → optional arm). Symmetry is asymmetric_vpu_owns_clones: VPU embeds FPU+ALU clones; ALU/FPU dual-embed each other as documented on their surfaces but need not embed VPU. Hot memory is InRamLead / SoA; gateway leases are attach metadata. H2H admits atoms with tests× contenders (median µs; p: proxy for non-native). Local Attractor fire does not require Central MicroNN; Central compile_attractor::vector_surface remains the cross-kernel ingress when needed. Anti-patterns (do not reintroduce): warm prefetch inside burst/normalize; np.stack on every list burst call; treating attractor recompile as the ~7 µs normalize hard problem; claiming silicon GPR spill for Python tape frames; requiring Central MicroNN for local geometry; making staging SHM the product path; re-asserting pairwise ALU↔FPU↔VPU embed. Also do not: route stride off Vector to FPU because of an unfair contig H2H cell; re-gather every call instead of holding views; cast to f32 on every mul; promote compiled gather while held-view InRamVPU ≤ NumPy class; set <code>VECTOR_POUR=1</code> when only H2H is intended (default pour off preserves repaired sources). Build order (FBF-corrected): normalize_kernel_fuse → h2h_burst_prestacked_contract → attractor_tape_flatten_cache → dot/axpy/stride polish → inram bypass → optional f32 lane → cold-prefetch experiment (evidence-gated) → full H2H regress. Public façade: livewire.vector_surface; exclusive executioner: livewire.exclusive_vpu.</p>
+
+<p class="rev-note">Mathematician — revision 2 of 2 (completeness: H_V, embeddings ι_F/ι_A, normalize map ν, burst bilinear form, empirical admission).</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H_V be the real Hilbert space of square-summable neuron activations on the Vector DAGNES lattice, with inner product ⟨·,·⟩ by overlapping charge. A SoA triple (x,y,z) is a chart-valued section of (H_V)^3; lanewise multiply/add are pointwise algebra on that chart. The neurocompiler (Hilbert find + JUMP) is a map on H_V sending an opstring-shaped query to destination coordinates without exhaustive grid search. The Attractor A_V : opstring → ψ★ ∈ H_V is a contraction that preferentially pulls float-vector atoms (v_mul_vec, v_fma, v_normalize_fast, …) into a together program for zero-lookup fire in the process-local frame. Nested FPU and ALU clones are isometric embeddings ι_F : H_FPU ↪ H_V and ι_A : H_ALU ↪ H_V so stacks remain a single processing unit; asymmetry means there is no required reverse embedding H_V ↪ H_FPU or H_V ↪ H_ALU (contrast ALU↔FPU pairwise dual embed). Geometry normalize is the projective map ν(x,y,z) = (x,y,z)/√(x·x+y·y+z·z) realized as one fused operator (len2, reciprocal sqrt, scale) on the local frame, not as an external NumPy policy. Burst of N tiles is the bilinear map B: ℝ^{N×L}×ℝ^{N×L} → ℝ^{N×L}; the product path evaluates B on a prestacked tensor rather than N serial fires. Pathfinder remains a recorded path γ ⊂ H_V for reconstructibility; product bind is Attractor. Empirical admission selects poured atoms by argmin latency among correctness-equivalent contenders (VECTOR_CLUSTER_H2H). Denote L the tile length and N the burst rank; the measured product class for prestacked burst is O(1) kernel fire on ℝ^{N×L}, whereas a list-of-vectors schedule is N serial fires (arbiter-like serialization in software). The residual gap of ν versus a reference NumPy normalize is a property of the fused kernel implementation on the host chart, not of Attractor tape recompile tax (the latter is O(10^{-1}) µs when steps identity is cached). Hilbert / neurocompiler / neurons remain invariants of the routing substrate and are not altered by VPU asymmetry.</p>
+
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Vector Surface = DAGNES VPU grid, float_vec_first Attractor, nested FPU+ALU clones, InRam product, no SHM product, geometry T-junction, gather hardwire, prestacked burst fuse, local compile_attract/fire_tape (Central MicroNN not required for local fire).</p>
+
+<h3>Difference checklist (table)</h3>
+<div class="table-wrap"><table>
+<tr><th>Topic</th><th>ALU</th><th>FPU</th><th>Vector (VPU)</th></tr>
+<tr><td>Attractor bias</td><td>bit-first</td><td>float-first</td><td>float_vec_first</td></tr>
+<tr><td>Owned clones</td><td>exclusive FPU clone</td><td>float_bit_alu clone</td><td>nested_fpu + nested_alu</td></tr>
+<tr><td>Must peer embed VPU?</td><td>no</td><td>no</td><td>n/a (VPU is the asymmetric extender)</td></tr>
+<tr><td>Hot memory</td><td>InRamLead / operator RAM</td><td>InRamLead</td><td>InRamLead + SoA slabs</td></tr>
+<tr><td>Product SHM</td><td>no</td><td>no</td><td>no (SHMHist contender only)</td></tr>
+<tr><td>Signature atoms</td><td>band, ripple_add, arm</td><td>fp_mul, soft_float_3step</td><td>v_mul_vec, v_fma, v_normalize_fast, v_burst_fire</td></tr>
+<tr><td>Geometry unit</td><td>—</td><td>—</td><td>T-junction rsqrt/normalize</td></tr>
+<tr><td>Gather hardwire</td><td>—</td><td>—</td><td>stride-2 gather_scatter (+ held views)</td></tr><tr><td>Product layout</td><td>surface-local</td><td>surface-local</td><td><code>soa_dense_default_stride_only_when_source_interleaved</code></td></tr><tr><td>Fair stride H2H</td><td>—</td><td>—</td><td>Float/VpuFPU/ExclFPU use true <code>[::2]</code> views; InRamVPU held wins ~1.1µs</td></tr>
+<tr><td>Interface version (product)</td><td>surface-local</td><td>surface-local</td><td>INTERFACE_VERSION=3</td></tr>
+<tr><td>Central MicroNN for local fire</td><td>not required</td><td>not required</td><td>not required (local vertical_fire)</td></tr>
+<tr><td>Sequencer order</td><td>bit → arm → FPU clone</td><td>float → bit clone → …</td><td>vec_float → local_bit → optional arm</td></tr>
+</table></div>
+</section>
+
+
+<section id="stride-layout">
+<h2>Stride, SoA layout, and held views</h2>
+<p>This section expands post-FBF stride law. It does not replace Pass 3 mechanisms; it records the product contract after fair H2H and the stride optimization plan.</p>
+<ul>
+<li><strong>Default layout.</strong> <code>PRODUCT_LAYOUT = soa_dense_default_stride_only_when_source_interleaved</code>. Pour contiguous SoA; call stride gather only when the source is interleaved.</li>
+<li><strong>Hot gather.</strong> <code>gather_stride2_wire</code> is the strided view itself on host NumPy. Do not <code>copyto</code> into an RF buffer before mul — that reintroduces the stride tax.</li>
+<li><strong>Held views.</strong> In a hot loop: <code>la, lb = gather_stride2_views(a, b, n)</code> once, then <code>v_mul_held(la, lb)</code> (contig mul). InRamVPU H2H column uses this path (~1.1 µs at N=1024).</li>
+<li><strong>Fair H2H.</strong> Contenders that can express stride must use <code>a2[::2][:N]</code> (or equivalent). Contig mul on a dense buffer must not be labeled a stride win.</li>
+<li><strong>f32 lane.</strong> Optional <code>dtype=np.float32</code> on <code>v_mul_vec</code> / <code>write_soa</code> when arrays are already f32. Casting every call is measured ~11 µs — non-product.</li>
+<li><strong>Compiled gather.</strong> Deferred: held-view product already meets NumPy class; Cython/Rust/SIMD only if a measured gap &gt; 0.25 µs remains after SoA + held views + fair H2H.</li>
+<li><strong>Anti-patterns.</strong> Warm prefetch on stride; exile stride to the Float surface; RF pack-on-hot-mul; <code>VECTOR_POUR=1</code> when only benchmarking (default <code>VECTOR_POUR=0</code> = H2H only).</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Path (N=1024, fair)</th><th>≈ median µs</th><th>Notes</th></tr>
+<tr><td>InRamVPU held views</td><td>1.1</td><td>Product stride win</td></tr>
+<tr><td>NumPy / Float true stride</td><td>1.2</td><td>Fair peer class</td></tr>
+<tr><td>VpuFPU / ExclFPU true stride</td><td>1.3</td><td>Not contig illusion</td></tr>
+<tr><td>Vec / ExclVPU stride API</td><td>1.8</td><td>Gather each call</td></tr>
+<tr><td>VpuFPU contig (unfair label)</td><td>~0.8</td><td>Rejected as stride evidence</td></tr>
+</table></div>
+</section>
+
+<section id="usage">
+<h2>Usage examples</h2>
+<p>Paths assume <code>Livewire Vector Liquid Surface</code> is on <code>sys.path</code> as that surface’s <code>livewire</code> package root.</p>
+<h2>Vector atoms</h2>
+<pre><code class="language-python">import numpy as np
+from livewire.vector_surface import v_mul_vec, v_fma, v_dot, v_normalize_fast, v_burst_fire
+
+a = np.arange(16, dtype=np.float64)
+b = np.arange(16, dtype=np.float64) * 0.5
+v_mul_vec(a, b)
+v_fma(a, b, a)
+v_dot(a, b)
+nx, ny, nz = v_normalize_fast(a, b, a + 1.0)
+
+# Product burst: prestacked (N, L)
+A = np.stack([np.random.random(64) for _ in range(16)])
+B = np.stack([np.random.random(64) for _ in range(16)])
+v_burst_fire(A, B)
+
+# Held stride views (product hot loop)
+from livewire.exclusive_vpu import gather_stride2_views, v_mul_held
+a2 = np.arange(2048, dtype=np.float64)
+b2 = np.arange(2048, dtype=np.float64) * 0.5
+la, lb = gather_stride2_views(a2, b2, 1024)
+v_mul_held(la, lb)  # contig mul on held views
+</code></pre>
+<h2>Attractor path (speed)</h2>
+<pre><code class="language-python">from livewire.exclusive_vpu.vertical_fire import (
+    arm_vertical_stack, compile_attract, fire_tape, lean_fire, product_chain,
+)
+
+arm_vertical_stack()
+xs = ys = zs = __import__("numpy").ones(16)
+steps = [{"method": "v_normalize_fast", "x": xs, "y": ys, "z": zs}]
+tape = compile_attract(steps)
+fire_tape(tape)
+lean_fire(steps)          # bare result
+product_chain(steps)      # dict ok/result
+</code></pre>
+<h2>Pathfinder path (debug / reflection / interoception)</h2>
+<pre><code class="language-python">from livewire.exclusive_vpu.vertical_fire import chain_pathfind, NEURON_LAYER
+
+report = chain_pathfind(
+    [{"method": "v_len2_soa", "x": xs, "y": ys, "z": zs}],
+    collect_trail=True,
+)
+# report["pathfind"] is True; NEURON_LAYER holds hop footprints
+</code></pre>
+<h2>In-RAM lead</h2>
+<pre><code class="language-python">from livewire.exclusive_vpu import host_write_signal_fire
+host_write_signal_fire("v_mul", 0.7, 0.4)
+</code></pre>
+<h2>Stack sequencer</h2>
+<pre><code class="language-python">from livewire import vpu_stack_sequencer as stack
+# vec_float then local_bit — see sequencer module for armed wrappers
+</code></pre>
+</section>
+
+<section id="h2h">
+<h2>H2H profile</h2>
+<p>Profile from <code>Livewire Vector Liquid Surface/VECTOR_CLUSTER_H2H.md</code> (mirrored under <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code> when poured).</p>
+<h2>Table law</h2>
+<ul>
+<li><strong>Rows</strong> are tests.</li>
+<li><strong>Columns</strong> are contenders.</li>
+<li><strong>Cells</strong> are median microseconds. Prefix <code>p:</code> marks a timed proxy for a non-native op (excluded from winner selection). Legacy guides use <code>na:&lt;reason&gt;</code>; Vector dense H2H fills those cells with proxies instead of omitting times.</li>
+<li>Test rows are not omitted (18 tests × 11 contenders).</li>
+</ul>
+<h2>VECTOR_CLUSTER_H2H (dense)</h2>
+<div class="table-wrap"><table><tr><th>test</th><th>Vec</th><th>ExclVPU</th><th>VpuFPU</th><th>VpuBit</th><th>Float</th><th>ExclFPU</th><th>BinArith</th><th>RustArith</th><th>NumPy</th><th>InRamVPU</th><th>SHMHist</th></tr><tr><td>v_add_contig_1k</td><td>0.9</td><td>0.9</td><td>0.8</td><td>p:0.2</td><td>0.8</td><td>0.8</td><td>p:0.1</td><td>p:0.1</td><td>0.7</td><td>0.9</td><td>p:1.75</td></tr><tr><td>v_mul_contig_1k</td><td>0.9</td><td>0.9</td><td>0.8</td><td>p:0.2</td><td>0.9</td><td>0.8</td><td>p:0.1</td><td>p:0.1</td><td>0.7</td><td>0.9</td><td>p:1.8</td></tr><tr><td>v_mul_stride2_1k</td><td>1.8</td><td>1.8</td><td>1.3</td><td>p:0.2</td><td>1.2</td><td>1.3</td><td>p:0.15</td><td>p:0.1</td><td>1.2</td><td>1.1</td><td>p:1.8</td></tr><tr><td>v_dot_1k</td><td>0.9</td><td>0.9</td><td>0.8</td><td>p:0.2</td><td>0.7</td><td>0.7</td><td>p:0.2</td><td>p:0.15</td><td>0.7</td><td>0.9</td><td>p:1.8</td></tr><tr><td>v_axpy_1k</td><td>1.7</td><td>1.7</td><td>1.6</td><td>p:0.2</td><td>1.4</td><td>1.4</td><td>p:0.1</td><td>p:0.1</td><td>1.4</td><td>1.7</td><td>p:1.85</td></tr><tr><td>v_fma_1k</td><td>1.6</td><td>1.6</td><td>1.5</td><td>p:0.2</td><td>1.3</td><td>1.3</td><td>p:0.2</td><td>p:0.1</td><td>1.3</td><td>1.6</td><td>p:1.8</td></tr><tr><td>v_len2_soa_16</td><td>2.0</td><td>2.0</td><td>2.1</td><td>p:0.2</td><td>1.5</td><td>1.5</td><td>p:0.1</td><td>p:0.2</td><td>1.5</td><td>2.0</td><td>p:1.8</td></tr><tr><td>v_normalize_fast_16</td><td>4.9</td><td>4.8</td><td>5.3</td><td>p:0.2</td><td>2.5</td><td>2.5</td><td>p:0.1</td><td>p:0.1</td><td>2.4</td><td>4.8</td><td>p:1.8</td></tr><tr><td>v_cross_soa_16</td><td>3.4</td><td>3.4</td><td>3.7</td><td>p:0.2</td><td>2.5</td><td>2.5</td><td>p:0.1</td><td>p:0.1</td><td>2.5</td><td>3.4</td><td>p:1.8</td></tr><tr><td>batch16_vec_mul</td><td>0.7</td><td>0.7</td><td>0.5</td><td>p:0.2</td><td>0.5</td><td>0.5</td><td>p:0.1</td><td>p:0.1</td><td>0.4</td><td>0.6</td><td>p:1.8</td></tr><tr><td>soft_float_3step</td><td>0.4</td><td>0.4</td><td>0.3</td><td>p:0.2</td><td>0.3</td><td>0.2</td><td>p:0.1</td><td>0.1</td><td>0.1</td><td>0.8</td><td>1.8</td></tr><tr><td>band_literal</td><td>0.2</td><td>0.2</td><td>p:0.1</td><td>0.2</td><td>p:0.1</td><td>p:0.1</td><td>0.1</td><td>0.2</td><td>0.1</td><td>0.15</td><td>p:1.8</td></tr><tr><td>arm_idempotent</td><td>0.2</td><td>0.2</td><td>0.1</td><td>0.1</td><td>0.1</td><td>0.1</td><td>8248.6</td><td>4888.2</td><td>0.1</td><td>0.1</td><td>p:1.8</td></tr><tr><td>soft_then_band</td><td>0.2</td><td>0.2</td><td>p:0.1</td><td>0.2</td><td>p:0.1</td><td>p:0.1</td><td>0.1</td><td>0.2</td><td>0.1</td><td>0.2</td><td>p:1.8</td></tr><tr><td>inram_lead_mul</td><td>0.8</td><td>0.8</td><td>0.2</td><td>p:0.15</td><td>0.2</td><td>0.2</td><td>p:0.2</td><td>0.1</td><td>0.1</td><td>0.8</td><td>1.8</td></tr><tr><td>soft_then_shm</td><td>1.9</td><td>1.9</td><td>0.2</td><td>p:0.2</td><td>0.2</td><td>0.1</td><td>p:0.1</td><td>0.2</td><td>0.1</td><td>0.8</td><td>1.8</td></tr><tr><td>v_burst16_inram</td><td>1.0</td><td>0.9</td><td>0.8</td><td>p:0.2</td><td>0.7</td><td>0.8</td><td>p:0.1</td><td>p:0.1</td><td>0.6</td><td>0.9</td><td>p:1.8</td></tr><tr><td>attractor_normalize_tape</td><td>5.1</td><td>5.0</td><td>5.3</td><td>p:0.2</td><td>2.4</td><td>2.4</td><td>p:0.1</td><td>p:0.1</td><td>2.4</td><td>5.0</td><td>p:1.8</td></tr></table></div>
+<h2>Cluster winners (native cells only)</h2>
+<div class="table-wrap"><table><tr><th>test</th><th>winner</th><th>winner_us</th><th>NumPy_us</th></tr><tr><td>v_add_contig_1k</td><td>NumPy</td><td>0.7</td><td>0.7</td></tr><tr><td>v_mul_contig_1k</td><td>NumPy</td><td>0.7</td><td>0.7</td></tr><tr><td>v_mul_stride2_1k</td><td>InRamVPU</td><td>1.1</td><td>1.2</td></tr><tr><td>v_dot_1k</td><td>Float</td><td>0.7</td><td>0.7</td></tr><tr><td>v_axpy_1k</td><td>Float</td><td>1.4</td><td>1.4</td></tr><tr><td>v_fma_1k</td><td>Float</td><td>1.3</td><td>1.3</td></tr><tr><td>v_len2_soa_16</td><td>Float</td><td>1.5</td><td>1.5</td></tr><tr><td>v_normalize_fast_16</td><td>NumPy</td><td>2.4</td><td>2.4</td></tr><tr><td>v_cross_soa_16</td><td>Float</td><td>2.5</td><td>2.5</td></tr><tr><td>batch16_vec_mul</td><td>NumPy</td><td>0.4</td><td>0.4</td></tr><tr><td>soft_float_3step</td><td>RustArith</td><td>0.1</td><td>0.1</td></tr><tr><td>band_literal</td><td>BinArith</td><td>0.1</td><td>0.1</td></tr><tr><td>arm_idempotent</td><td>VpuFPU</td><td>0.1</td><td>0.1</td></tr><tr><td>soft_then_band</td><td>BinArith</td><td>0.1</td><td>0.1</td></tr><tr><td>inram_lead_mul</td><td>RustArith</td><td>0.1</td><td>0.1</td></tr><tr><td>soft_then_shm</td><td>ExclFPU</td><td>0.1</td><td>0.1</td></tr><tr><td>v_burst16_inram</td><td>NumPy</td><td>0.6</td><td>0.6</td></tr><tr><td>attractor_normalize_tape</td><td>Float</td><td>2.4</td><td>2.4</td></tr></table></div>
+<h2>Dual-runtime / contender note</h2>
+<p>Vec / ExclVPU / InRamVPU are product Vector paths. VpuFPU / VpuBit are nested clones. Float / ExclFPU / BinArith / RustArith / NumPy are peer or baseline contenders. SHMHist is Historical. Proxy cells must not be read as geometric wins on vector tests. On <code>v_mul_stride2_1k</code>, InRamVPU times the held-view product path; VpuFPU/Float/ExclFPU time true stride views (not contig mul). A ~0.8µs “FPU wins stride” cell from earlier tables was an unfair contig illusion and must not drive product routing.</p>
+</section>
+
+<section id="philosophy">
+<h2>Philosophy — Attractor vs Pathfinder</h2>
+<h2>Attractor pattern (speed)</h2>
+<p>Pull float-vector-matching atoms into a together program; submit immediately; stay in RAM; zero-lookup relative to grid search.</p>
+<h2>Pathfinder pattern (debug, reflection, interoception)</h2>
+<p>Traverse the opstring; plot jumps; assemble with a neuron trail for reconstructibility.</p>
+<h2>Distinction</h2>
+<p>Same Hilbert routing substrate; different pipeline purpose. Product bind is Attractor; Pathfinder is explicit.</p>
+</section>
+
+<section id="grid-symmetry">
+<h2>Grid symmetry — asymmetric VPU clones</h2>
+<p>ALU and FPU document <strong>pairwise dual embedding</strong> (each hosts a clone of the other). Vector extends the grid by <strong>owning</strong> nested FPU and nested ALU clones without requiring ALU or FPU to embed a VPU. Claim name: <code>asymmetric_vpu_owns_clones</code>.</p>
+<div class="table-wrap"><table>
+<tr><th>Surface</th><th>Embeds</th><th>Must be embedded by peers?</th></tr>
+<tr><td>Arithmetic (ALU)</td><td>exclusive FPU clone</td><td>Embedded by FPU as float_bit_alu</td></tr>
+<tr><td>Floating (FPU)</td><td>float_bit_alu clone</td><td>Embedded by ALU as exclusive_fpu</td></tr>
+<tr><td>Vector (VPU)</td><td>nested_fpu + nested_alu</td><td><strong>No</strong> — peers need not embed VPU</td></tr>
+</table></div>
+</section>
+
+<section id="memory-lease-gateway">
+<h2>Memory lease gateway</h2>
+<h2>What the gateway is</h2>
+<p>Same law as ALU/FPU: region/Memory leases are attach and metadata channels for search and corpus work. They are not the Vector hot operand bus.</p>
+<h2>How it relates to fire</h2>
+<p>Vector fire uses process-local leads and SoA charts. A lease may describe where a corpus lives; it does not carry lane payloads into <code>v_mul_vec</code>.</p>
+<h2>Dual role: hot vs idle</h2>
+<p>Hot: RAM chart reads. Idle/optimize: disk refresh of corpora (Memory Surface / neuro-grep), not VPU kernel fire.</p>
+<h2>Surface-specific note</h2>
+<p>Vector H2H may still time SHMHist as a contender; product documentation forbids treating that path as the poured winner.</p>
+</section>
+
+<section id="savings">
+<h2>Estimated savings scale</h2>
+<p>Order-of-magnitude classes from Vector H2H / FBF plan (host NumPy executioner; not silicon cycle counts):</p>
+<div class="table-wrap"><table>
+<tr><th>Class</th><th>≈ µs</th><th>≈ ns</th><th>Example</th></tr>
+<tr><td>Bit / arm / tiny scalar</td><td>0.1–0.3</td><td>100–300</td><td>band_literal, soft_float_3step</td></tr>
+<tr><td>Contig lane mul (1k)</td><td>~0.7–0.9</td><td>~700–900</td><td>v_mul_contig_1k (NumPy / Vec)</td></tr>
+<tr><td>Fair stride-2 mul (1k)</td><td>~1.1–1.8</td><td>~1100–1800</td><td>InRamVPU held ~1.1; NumPy/Float ~1.2; Vec stride API ~1.8</td></tr>
+<tr><td>Prestacked burst 16×64</td><td>~0.6–1.0</td><td>~600–1000</td><td>v_burst16_inram (was ~9–10 list)</td></tr>
+<tr><td>Normalize / attractor tape (N=16)</td><td>~4.8–5.3</td><td>~4800–5300</td><td>v_normalize_fast_16 / attractor_normalize_tape</td></tr>
+<tr><td>NumPy normalize reference</td><td>~2.4</td><td>~2400</td><td>residual hard problem</td></tr>
+<tr><td>SHMHist bounce</td><td>~2</td><td>~2000</td><td>soft_then_shm Historical</td></tr>
+<tr><td>Cross-surface arm rebind (non-product)</td><td>10³–10⁴</td><td>—</td><td>arm_idempotent BinArith via call_on_surface</td></tr>
+</table></div>
+</section>
+
+<footer class="note">
+Generated by <code>fbf_x10_vector_documentation.py</code>; non-destructive FBF by <code>fbf_doc_nondestructive_pass.py</code> · version 1.2-fbf-nondestructive ·
+corrections this pass 19 · FBF passes this pass 5 · prior voice revisions on diff section: 2 ·
+Templates: ALU_DOCUMENTATION.html, FPU_DOCUMENTATION.html · Hilbert / Neurocompiler / neurons holy.
+</footer>
+</main>
+</div>
+</body>
+</html>

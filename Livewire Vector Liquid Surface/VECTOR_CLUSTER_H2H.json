@@ -1,0 +1,841 @@
+{
+  "cols": [
+    "Vec",
+    "ExclVPU",
+    "VpuFPU",
+    "VpuBit",
+    "Float",
+    "ExclFPU",
+    "BinArith",
+    "RustArith",
+    "NumPy",
+    "InRamVPU",
+    "SHMHist"
+  ],
+  "rows": [
+    {
+      "test": "v_add_contig_1k",
+      "Vec": {
+        "median_us": 0.9
+      },
+      "ExclVPU": {
+        "median_us": 0.9
+      },
+      "VpuFPU": {
+        "median_us": 0.8
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.8
+      },
+      "ExclFPU": {
+        "median_us": 0.8
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 0.7
+      },
+      "InRamVPU": {
+        "median_us": 0.9
+      },
+      "SHMHist": {
+        "median_us": 1.75,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_mul_contig_1k",
+      "Vec": {
+        "median_us": 0.9
+      },
+      "ExclVPU": {
+        "median_us": 0.9
+      },
+      "VpuFPU": {
+        "median_us": 0.8
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.9
+      },
+      "ExclFPU": {
+        "median_us": 0.8
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 0.7
+      },
+      "InRamVPU": {
+        "median_us": 0.9
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_mul_stride2_1k",
+      "Vec": {
+        "median_us": 1.8
+      },
+      "ExclVPU": {
+        "median_us": 1.8
+      },
+      "VpuFPU": {
+        "median_us": 1.3
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 1.2
+      },
+      "ExclFPU": {
+        "median_us": 1.3
+      },
+      "BinArith": {
+        "median_us": 0.15,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 1.2
+      },
+      "InRamVPU": {
+        "median_us": 1.1
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_dot_1k",
+      "Vec": {
+        "median_us": 0.9
+      },
+      "ExclVPU": {
+        "median_us": 0.9
+      },
+      "VpuFPU": {
+        "median_us": 0.8
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.7
+      },
+      "ExclFPU": {
+        "median_us": 0.7
+      },
+      "BinArith": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.15,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 0.7
+      },
+      "InRamVPU": {
+        "median_us": 0.9
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_axpy_1k",
+      "Vec": {
+        "median_us": 1.7
+      },
+      "ExclVPU": {
+        "median_us": 1.7
+      },
+      "VpuFPU": {
+        "median_us": 1.6
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 1.4
+      },
+      "ExclFPU": {
+        "median_us": 1.4
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 1.4
+      },
+      "InRamVPU": {
+        "median_us": 1.7
+      },
+      "SHMHist": {
+        "median_us": 1.85,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_fma_1k",
+      "Vec": {
+        "median_us": 1.6
+      },
+      "ExclVPU": {
+        "median_us": 1.6
+      },
+      "VpuFPU": {
+        "median_us": 1.5
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 1.3
+      },
+      "ExclFPU": {
+        "median_us": 1.3
+      },
+      "BinArith": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 1.3
+      },
+      "InRamVPU": {
+        "median_us": 1.6
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_len2_soa_16",
+      "Vec": {
+        "median_us": 2.0
+      },
+      "ExclVPU": {
+        "median_us": 2.0
+      },
+      "VpuFPU": {
+        "median_us": 2.1
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 1.5
+      },
+      "ExclFPU": {
+        "median_us": 1.5
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 1.5
+      },
+      "InRamVPU": {
+        "median_us": 2.0
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_normalize_fast_16",
+      "Vec": {
+        "median_us": 4.9
+      },
+      "ExclVPU": {
+        "median_us": 4.8
+      },
+      "VpuFPU": {
+        "median_us": 5.3
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 2.5
+      },
+      "ExclFPU": {
+        "median_us": 2.5
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 2.4
+      },
+      "InRamVPU": {
+        "median_us": 4.8
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "v_cross_soa_16",
+      "Vec": {
+        "median_us": 3.4
+      },
+      "ExclVPU": {
+        "median_us": 3.4
+      },
+      "VpuFPU": {
+        "median_us": 3.7
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 2.5
+      },
+      "ExclFPU": {
+        "median_us": 2.5
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 2.5
+      },
+      "InRamVPU": {
+        "median_us": 3.4
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "batch16_vec_mul",
+      "Vec": {
+        "median_us": 0.7
+      },
+      "ExclVPU": {
+        "median_us": 0.7
+      },
+      "VpuFPU": {
+        "median_us": 0.5
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.5
+      },
+      "ExclFPU": {
+        "median_us": 0.5
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 0.4
+      },
+      "InRamVPU": {
+        "median_us": 0.6
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "soft_float_3step",
+      "Vec": {
+        "median_us": 0.4
+      },
+      "ExclVPU": {
+        "median_us": 0.4
+      },
+      "VpuFPU": {
+        "median_us": 0.3
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.3
+      },
+      "ExclFPU": {
+        "median_us": 0.2
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.8
+      },
+      "SHMHist": {
+        "median_us": 1.8
+      }
+    },
+    {
+      "test": "band_literal",
+      "Vec": {
+        "median_us": 0.2
+      },
+      "ExclVPU": {
+        "median_us": 0.2
+      },
+      "VpuFPU": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "VpuBit": {
+        "median_us": 0.2
+      },
+      "Float": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "ExclFPU": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "BinArith": {
+        "median_us": 0.1
+      },
+      "RustArith": {
+        "median_us": 0.2
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.15
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "arm_idempotent",
+      "Vec": {
+        "median_us": 0.2
+      },
+      "ExclVPU": {
+        "median_us": 0.2
+      },
+      "VpuFPU": {
+        "median_us": 0.1
+      },
+      "VpuBit": {
+        "median_us": 0.1
+      },
+      "Float": {
+        "median_us": 0.1
+      },
+      "ExclFPU": {
+        "median_us": 0.1
+      },
+      "BinArith": {
+        "median_us": 8248.6
+      },
+      "RustArith": {
+        "median_us": 4888.2
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.1
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "soft_then_band",
+      "Vec": {
+        "median_us": 0.2
+      },
+      "ExclVPU": {
+        "median_us": 0.2
+      },
+      "VpuFPU": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "VpuBit": {
+        "median_us": 0.2
+      },
+      "Float": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "ExclFPU": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "BinArith": {
+        "median_us": 0.1
+      },
+      "RustArith": {
+        "median_us": 0.2
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.2
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "inram_lead_mul",
+      "Vec": {
+        "median_us": 0.8
+      },
+      "ExclVPU": {
+        "median_us": 0.8
+      },
+      "VpuFPU": {
+        "median_us": 0.2
+      },
+      "VpuBit": {
+        "median_us": 0.15,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.2
+      },
+      "ExclFPU": {
+        "median_us": 0.2
+      },
+      "BinArith": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.8
+      },
+      "SHMHist": {
+        "median_us": 1.8
+      }
+    },
+    {
+      "test": "soft_then_shm",
+      "Vec": {
+        "median_us": 1.9
+      },
+      "ExclVPU": {
+        "median_us": 1.9
+      },
+      "VpuFPU": {
+        "median_us": 0.2
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.2
+      },
+      "ExclFPU": {
+        "median_us": 0.1
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.2
+      },
+      "NumPy": {
+        "median_us": 0.1
+      },
+      "InRamVPU": {
+        "median_us": 0.8
+      },
+      "SHMHist": {
+        "median_us": 1.8
+      }
+    },
+    {
+      "test": "v_burst16_inram",
+      "Vec": {
+        "median_us": 1.0
+      },
+      "ExclVPU": {
+        "median_us": 0.9
+      },
+      "VpuFPU": {
+        "median_us": 0.8
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 0.7
+      },
+      "ExclFPU": {
+        "median_us": 0.8
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 0.6
+      },
+      "InRamVPU": {
+        "median_us": 0.9
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    },
+    {
+      "test": "attractor_normalize_tape",
+      "Vec": {
+        "median_us": 5.1
+      },
+      "ExclVPU": {
+        "median_us": 5.0
+      },
+      "VpuFPU": {
+        "median_us": 5.3
+      },
+      "VpuBit": {
+        "median_us": 0.2,
+        "proxy": true
+      },
+      "Float": {
+        "median_us": 2.4
+      },
+      "ExclFPU": {
+        "median_us": 2.4
+      },
+      "BinArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "RustArith": {
+        "median_us": 0.1,
+        "proxy": true
+      },
+      "NumPy": {
+        "median_us": 2.4
+      },
+      "InRamVPU": {
+        "median_us": 5.0
+      },
+      "SHMHist": {
+        "median_us": 1.8,
+        "proxy": true
+      }
+    }
+  ],
+  "winners": [
+    {
+      "test": "v_add_contig_1k",
+      "winner": "NumPy",
+      "winner_us": 0.7,
+      "NumPy_us": 0.7
+    },
+    {
+      "test": "v_mul_contig_1k",
+      "winner": "NumPy",
+      "winner_us": 0.7,
+      "NumPy_us": 0.7
+    },
+    {
+      "test": "v_mul_stride2_1k",
+      "winner": "InRamVPU",
+      "winner_us": 1.1,
+      "NumPy_us": 1.2
+    },
+    {
+      "test": "v_dot_1k",
+      "winner": "Float",
+      "winner_us": 0.7,
+      "NumPy_us": 0.7
+    },
+    {
+      "test": "v_axpy_1k",
+      "winner": "Float",
+      "winner_us": 1.4,
+      "NumPy_us": 1.4
+    },
+    {
+      "test": "v_fma_1k",
+      "winner": "Float",
+      "winner_us": 1.3,
+      "NumPy_us": 1.3
+    },
+    {
+      "test": "v_len2_soa_16",
+      "winner": "Float",
+      "winner_us": 1.5,
+      "NumPy_us": 1.5
+    },
+    {
+      "test": "v_normalize_fast_16",
+      "winner": "NumPy",
+      "winner_us": 2.4,
+      "NumPy_us": 2.4
+    },
+    {
+      "test": "v_cross_soa_16",
+      "winner": "Float",
+      "winner_us": 2.5,
+      "NumPy_us": 2.5
+    },
+    {
+      "test": "batch16_vec_mul",
+      "winner": "NumPy",
+      "winner_us": 0.4,
+      "NumPy_us": 0.4
+    },
+    {
+      "test": "soft_float_3step",
+      "winner": "RustArith",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "band_literal",
+      "winner": "BinArith",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "arm_idempotent",
+      "winner": "VpuFPU",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "soft_then_band",
+      "winner": "BinArith",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "inram_lead_mul",
+      "winner": "RustArith",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "soft_then_shm",
+      "winner": "ExclFPU",
+      "winner_us": 0.1,
+      "NumPy_us": 0.1
+    },
+    {
+      "test": "v_burst16_inram",
+      "winner": "NumPy",
+      "winner_us": 0.6,
+      "NumPy_us": 0.6
+    },
+    {
+      "test": "attractor_normalize_tape",
+      "winner": "Float",
+      "winner_us": 2.4,
+      "NumPy_us": 2.4
+    }
+  ],
+  "na_count": 63,
+  "plan": "1.1-fbf-corrected",
+  "surface": "C:\\Users\\lilla\\Documents\\GitHub\\Wet\\Livewire Vector Liquid Surface"
+}

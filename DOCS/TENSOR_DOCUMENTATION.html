@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tensor Surface (TU) Documentation</title>
+<style>
+:root {
+  --bg: #f7f4ef;
+  --ink: #1a1a1a;
+  --muted: #5a564e;
+  --line: #d9d2c5;
+  --card: #fffdf8;
+  --accent: #3d4a6b;
+  --kid: #3d6b4f;
+  --eng: #2a4a6b;
+  --math: #5a3d6b;
+  --agent: #6b4a2a;
+  --code-bg: #1e1e1e;
+  --code-ink: #e8e6e1;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+.wrap { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; min-height: 100vh; }
+nav.toc {
+  position: sticky; top: 0; align-self: start;
+  height: 100vh; overflow: auto;
+  padding: 1.5rem 1rem 2rem 1.25rem;
+  border-right: 1px solid var(--line);
+  background: var(--card);
+}
+nav.toc h1 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--accent); }
+nav.toc .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; }
+nav.toc .install-now {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin: 0 0 1.35rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+nav.toc .install-now:hover { text-decoration: underline; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li { margin: 0.35rem 0; }
+nav.toc a { color: var(--ink); text-decoration: none; font-size: 0.92rem; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 54rem; }
+header.doc-hero h1 { font-size: 2rem; margin: 0 0 0.35rem; }
+header.doc-hero p { color: var(--muted); margin: 0 0 1.5rem; }
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+section > h2:first-child { margin-top: 0; color: var(--accent); }
+h2, h3, h4 { line-height: 1.25; }
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: #efeae0;
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  border-radius: 6px;
+}
+pre code { background: transparent; color: inherit; padding: 0; font-size: 0.82rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { border: 1px solid var(--line); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+th { background: #efeae0; }
+.voice { padding-left: 0.75rem; border-left: 3px solid var(--line); margin: 0.65rem 0; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+.voice-kid { border-color: var(--kid); }
+.voice-eng { border-color: var(--eng); }
+.voice-math { border-color: var(--math); }
+.voice-agent { border-color: var(--agent); }
+.rev-note { font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0.75rem; }
+.pass-tag { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+footer.note { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+  nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Table of contents">
+  <h1>Tensor Surface (TU) Documentation</h1>
+
+  <a class="install-now" href="#install-now">Install Now</a>
+
+
+  <ol>
+<li><a href="#pass1">Intro 1 — Central concepts</a></li>
+<li><a href="#pass2">Intro 2 — Subconcepts</a></li>
+<li><a href="#pass3">Intro 3 — Mechanisms</a></li>
+<li><a href="#pass4">Intro 4 — Wires</a></li>
+<li><a href="#pass5">Intro 5 — Four voices</a></li>
+<li><a href="#api-reference">API reference — tensor_surface</a></li>
+<li><a href="#whats-different">What's different about Tensor Surface</a></li>
+<li><a href="#size-law">Size law (bind-once MNK cut)</a></li>
+<li><a href="#matrix-arena-vram">Matrix Arena, VRAM, sync, compiled</a></li>
+<li><a href="#usage">Usage examples</a></li>
+<li><a href="#h2h">H2H profile</a></li>
+<li><a href="#philosophy">Philosophy — Attractor vs Pathfinder</a></li>
+<li><a href="#grid-symmetry">Grid symmetry — asymmetric TU owns VPU</a></li>
+<li><a href="#memory-lease-gateway">Memory lease gateway</a></li>
+<li><a href="#math-deep">Mathematical deep dive</a></li>
+<li><a href="#savings">Estimated savings scale</a></li>
+  <li><a href="#campaign-delta">Campaign delta (kept changes)</a></li>
+<li><a href="#thermal-management">Thermal management</a></li>
+<li><a href="#adaptive-gpu-relief">Adaptive GPU relief</a></li>
+<li><a href="#routing-seats">Routing and seats</a></li>
+<li><a href="#rescue-pipeline">Memory rescue / HotBandSeat</a></li>
+<li><a href="#sidecar-processes">Sidecar processes</a></li>
+<li><a href="#sidecar-tu-gemm">↳ tu_gemm native calculator</a></li>
+<li><a href="#sidecar-thermal-profile">↳ thermal_profile</a></li>
+<li><a href="#sidecar-gpu-governor">↳ gpu_governor</a></li>
+<li><a href="#sidecar-full-h2h">↳ full_h2h harness</a></li>
+<li><a href="#sidecar-experimental-promote">↳ Experimental promote</a></li>
+<li><a href="#h2h-how-to-read">How to read consolidated H2H</a></li>
+<li><a href="#purity-iface">Purity and interface evolution</a></li>
+<li><a href="#operator-runbook">Operator runbook</a></li>
+<li><a href="#licensing">Licensing</a></li>
+</ol>
+</nav>
+<main>
+<header class="doc-hero">
+  <h1>Tensor Surface (TU) Documentation</h1>
+  
+</header>
+
+<section id="pass1">
+<h2>Intro 1 — Central concepts</h2>
+<h2>A — What this surface is</h2>
+<p>The Livewire Tensor Liquid Surface is part of a Distributed Algorithmic-Hilbert-Geometry Networked Executive Surfaces (DAGNES) architecture: a networked system of grids mapping runtime-ready executable program atoms whose domain is <strong>tensor / matrix algebra</strong> (elementwise via nested VPU→FPU, single-fire GEMM, optional Matrix Arena residency, optional VRAM f32 contender), plus arming of a vertical operator stack. Vector/float/bit steps that belong to a TU-local stack are reached through a <strong>bound nested VPU</strong> (which owns nested FPU and nested ALU) so the stack remains one processing unit on this surface.</p>
+<p>A string of neurons that realizes Hilbert geometry accelerates routing of program atoms: nearest-shape find and JUMP stamps locate destination neuron coordinates in activation space directly, enabling CPU-resident acceleration, and atoms coalesce toward an attractor without exhaustive linear search of the grid, yielding rapid zero-lookup execution that remains in RAM. Between the two runtime pipelines, the distinguishing property of the Attractor path is that its Attractor neuron pulls into memory those atoms that match the received opstring instruction—on this surface with <strong>tensor-first</strong> bias (<code>ATTRACTOR_BIAS = tensor_first</code>).</p>
+<h2>B — How ownership is organized</h2>
+<p>The product tree holds <strong>winner packages</strong> measured by Tensor H2H: <code>tensor_surface</code> (public façade), <code>exclusive_tu</code> (executioner), <code>nested_vpu</code> (dynamic bind of Vector <code>exclusive_vpu</code>), Matrix Arena host/VRAM modules, <code>compiled_gemm</code> probe hooks, and <code>tu_stack_sequencer</code>. Packages that lost or were superseded (including SHM-class bounce paths) live as Historical contenders, outside the product pour.</p>
+<h2>C — How the hot path holds data</h2>
+<p>On the hot path, panels and scalars live in <strong>process-local RAM</strong> (InRam tensor slabs and host Matrix Arena A/B/C). Optional VRAM Matrix Arena holds f32 panels on-device for resident fire. Product layout is <code>PRODUCT_LAYOUT = slab_dense_default_tile_from_vpu_h2h_contracts</code>. Gateway or Memory leases appear as <strong>descriptors</strong> for attach/metadata; they are not the hot payload channel for TU fire. Staging SharedMemory windows used in H2H are Historical only (<code>PRODUCT_SHM = False</code>).</p>
+<h2>D — How a stack is sequenced</h2>
+<p><code>tu_stack_sequencer</code> orders local work as <strong>tensor</strong> (matmul / elementwise), then <strong>nested vec_float</strong>, then <strong>local_bit</strong> (nested ALU via VPU). The next step of a stacked program is another atom on this surface, not a cross-surface pipe.</p>
+<h2>E — How programs reach runtime (two patterns)</h2>
+<p>The neurocompiler exposes two distinct patterns:</p>
+<ul>
+<li><strong>Attractor</strong> — pulls atoms into an already-together program so that program can be submitted to runtime immediately (<code>compile_attract</code> → <code>fire_tape</code> / <code>lean_fire</code> / <code>product_chain</code>). This pattern is for <strong>speed</strong>. Matmul tape steps use product oneshot <code>t_matmul</code>, never silent panel expansion.</li>
+<li><strong>Pathfinder</strong> — traverses the opstring on the surface to plot jumps so the CPU can assemble the atoms and submit to runtime (<code>chain_pathfind</code>). This pattern is for <strong>debugging, runtime reflection, and interoceptive reasoning</strong>.</li>
+</ul>
+<p>Local Tensor Attractor fire does <strong>not</strong> require Central MicroNN on every oneshot; Central <code>compile_attractor::tensor_surface</code> remains the cross-kernel opstring ingress when needed.</p>
+<h2>F — How dual embeddings coexist with Vector / FPU / ALU</h2>
+<p>Tensor <strong>owns</strong> a nested VPU binding (asymmetric extension <code>asymmetric_tu_owns_vpu</code>). Vector in turn owns nested FPU and nested ALU clones. Arithmetic and Floating are <strong>not</strong> required to embed a TU clone. Python hosts the attractor partition; nested clones supply float-vector and bit atoms without leaving the Tensor→Vector bind path.</p>
+<h2>G — How evidence shaped the surface</h2>
+<p>Correctness checks and <code>TENSOR_CLUSTER_H2H</code> tables (tests as rows, contenders as columns, cells as median µs; <code>p:</code> marks proxy fill-ins for non-native ops) are the empirical record of what stayed poured—oneshot product matmul, Matrix Arena host, optional VRAM tier, tier-1 sync-once policy, tier-2/3 compiled (rust_preferred_cupy_fallback) + deterministic size-law at INTERFACE_VERSION=7, and demotion of Fossil/SHM product paths / silent VRAM default / per-fire debug I/O.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This shop multiplies big number-tables, like filling a giant times grid. When a whole row needs the same kind of work, a helper shelf in the same shop handles that row together. Finding the next tool is like jumping to the right locker instead of opening every drawer. Fast work stays in this program’s own notebooks; the special graphics notebook is only if you want it. One mode snaps the right tools together and runs; another leaves footprints so you can retell the trip.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Intro 1 frames Livewire Tensor Liquid Surface as a DAGNES tensor/matrix grid: nested VPU→FPU/ALU for elementwise, product oneshot GEMM, optional Matrix Arena and VRAM charts, vertical stack arming, Hilbert find+JUMP, tensor_first Attractor versus explicit Pathfinder, process-local InRam/arena hot path, and H2H-shaped winner packages under exclusive_tu.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+H_T is the activation Hilbert space; opstring queries map to coordinates without exhaustive search; Attractor is contraction toward ψ★ for zero-lookup fire; nested VPU is embedding ι_V : H_V ↪ H_T; product μ is host bilinear GEMM; optional VRAM is a chart change, not a second lattice.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+When working this surface: edit under <code>livewire/exclusive_tu</code> / public <code>API/</code> only with an explicit order. Product matmul is Dry oneshot; elementwise goes nested VPU→FPU. Prefer Attractor (<code>compile_attract</code>/<code>fire_tape</code>) for speed; use Pathfinder only when a trail is required. Cite <code>data/h2h_full.md</code> for poured winners; do not reintroduce SHM as product or invent a second Surface.</p>
+</section>
+
+<section id="pass2">
+<h2>Intro 2 — Subconcepts</h2>
+<h2>A — Identity</h2>
+<ul>
+<li><strong>A1 Surface root</strong> — <code>Livewire Tensor Liquid Surface/livewire/</code>.</li>
+<li><strong>A2 Naming</strong> — TU, Tensor Surface, Tensor Liquid Surface, exclusive_tu.</li>
+<li><strong>A3 Domain boundary</strong> — Vector/geometry winners are documented on Livewire Vector Liquid Surface; soft-float on Livefire Floating; bit on Livewire Arithmetic. This surface owns tensor atoms and <em>binds</em> a VPU nest for elementwise/local stacks.</li>
+</ul>
+<h2>B — Ownership</h2>
+<ul>
+<li><strong>B1 <code>tensor_surface</code></strong> — Public façade; tensor-first Attractor home.</li>
+<li><strong>B2 <code>exclusive_tu</code></strong> — Serves tensor_surface ONLY; executioner kernels (<code>OWNER_ONLY = tensor_surface</code>).</li>
+<li><strong>B3 <code>nested_vpu</code></strong> — Safe bind of Vector <code>exclusive_vpu.soft_vector</code> + retained <code>nested_alu</code> / <code>nested_fpu</code> module handles after namespace restore.</li>
+<li><strong>B4 Matrix Arena</strong> — Host third space (A/B/C slabs); optional VRAM f32 arena.</li>
+<li><strong>B5 <code>compiled_gemm</code></strong> — <code>PRODUCT_COMPILED_GEMM=rust_preferred_cupy_fallback</code>: native Rust host SGEMM + cached cuBLAS resident when present; cupy/torch fallback; soft-fail if toolchain missing.</li>
+<li><strong>B6 Historical</strong> — SHMHist-class bounce; xfer-each anti-pattern H2H row.</li>
+</ul>
+<h2>C — In-process memory</h2>
+<ul>
+<li><strong>C1 InRam slabs</strong> — Process-local tensor slabs; <code>t_promote_inram</code>; <code>host_write_signal_fire</code> via nested FPU mul.</li>
+<li><strong>C2 Host Matrix Arena</strong> — <code>arena_arm(max_m,max_n,max_k)</code>, <code>arena_load_block</code>, <code>arena_view</code>, <code>t_matmul_arena</code>; cached GEMM slices invalidated on arm/load/reset.</li>
+<li><strong>C3 VRAM Matrix Arena</strong> — <code>arena_arm_vram</code>, load batch + boundary sync, <code>t_matmul_vram_resident</code>, <code>t_matmul_block(device='vram')</code>; caps: 25% free VRAM, abort &lt;512&nbsp;MB free.</li>
+<li><strong>C4 Lease opacity</strong> — Lease descriptors describe regions; they are not the operand bus for TU fire.</li>
+</ul>
+<h2>D — Sequencing</h2>
+<ul>
+<li><strong>D1 Sequencer API</strong> — tensor mul/matmul/arena, then nested vec, then local band.</li>
+<li><strong>D2 Order</strong> — tensor → nested_vec_float → local_bit → optional arm.</li>
+<li><strong>D3 Locality</strong> — Stack composition imports packages under this surface’s <code>livewire/</code>; VPU bind restores Tensor livewire after Vector import.</li>
+</ul>
+<h2>E — Neurocompiler patterns</h2>
+<ul>
+<li><strong>E1 <code>compile_attract</code> / <code>fire_tape</code></strong> — Methods resolve once; size-law class binds host oneshot or <code>t_matmul_large</code> at compile (zero fire-time gating); matmul oneshot never expands to panel loops.</li>
+<li><strong>E2 <code>product_chain</code> / <code>lean_fire</code></strong> — Product bind; lean returns bare result.</li>
+<li><strong>E3 <code>chain_pathfind</code></strong> — Explicit pathfinder; <code>NEURON_LAYER</code> trail.</li>
+<li><strong>E4 Tape cache</strong> — <code>_TAPE_BY_STEPS_ID</code> keyed by <code>id(steps)</code>; <code>_TAPE_CACHE_ANCHOR</code> retains the steps list so GC cannot recycle ids across module reloads.</li>
+</ul>
+<h2>F — Product flags (INTERFACE_VERSION=7)</h2>
+<ul>
+<li><strong>F1 <code>PRODUCT_MATMUL</code></strong> — <code>t_matmul_oneshot_single_fire</code> (Dry CPU f64). Never silently routes to VRAM.</li>
+<li><strong>F1b <code>PRODUCT_MATMUL_SIZE_LAW</code></strong> — <code>deterministic_mnk_cut</code>. Cuts: <code>SMALL_MAX_MNK=1_048_576</code> (128×128×64), <code>LARGE_MIN_MNK=4_194_304</code> (256×64×256). Mid-band and large-without-residency stay host oneshot. Large+residency witness → <code>t_matmul_large</code> / VRAM. Classification is pure (<code>classify_matmul_size</code>); bind once in <code>compile_attract</code>.</li>
+<li><strong>F2 <code>PRODUCT_VRAM_TIER</code></strong> — <code>optional</code>.</li>
+<li><strong>F3 <code>PRODUCT_VRAM_STATUS</code></strong> — <code>ADMITTED_OPTIONAL_TIER</code> (policy). Measured fair/block 2× gates remain separate (<code>ELIGIBLE_PENDING_WET_DECISION</code> when both ≥2×; Wet decides product pour).</li>
+<li><strong>F4 <code>PRODUCT_ARENA</code></strong> — <code>matrix_arena_host_optional_vram_contender</code>.</li>
+<li><strong>F4b <code>PRODUCT_COMPILED_GEMM</code></strong> — <code>rust_preferred_cupy_fallback</code>.</li>
+<li><strong>F5 Sync</strong> — <code>matmul_resident(..., sync=True)</code> default; block/load use <code>sync=False</code> internally + one <code>vram_synchronize()</code> at boundary.</li>
+</ul>
+<h2>G — Evidence</h2>
+<ul>
+<li><strong>G1</strong> <code>livewire/exclusive_tu/data/h2h_full.md</code> — consolidated full-H2H (vectors, matmul seats, GPU lane, affected band, resident buckets, laned512, CORRECTNESS). Historical dense cluster tables remain archival.</li>
+<li><strong>G2</strong> <code>CLUSTER_PERFORMANCE.md</code> — per-test native winners.</li>
+<li><strong>G3</strong> Plan docs — orch/arena/VRAM/sync/tier-2 optional VRAM, <code>TENSOR_TIER3_RUST_GEMM_PLAN_FBF.md</code>, <code>TENSOR_SIZE_LAW_PLAN_FBF.md</code>.</li>
+</ul>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Think of this section as a locker checklist: what the shop is called, which tools won their races and stay on the bench, where the number notebooks live (including an optional graphics notebook), what order the jobs happen in, which house rules are taped on the wall, and where the scoreboard lives.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Intro 2 catalogs identity (surface root/naming/domain), ownership (tensor_surface, exclusive_tu, nested_vpu, arenas, compiled_gemm, Historical), in-process memory (InRam, host/VRAM arena, lease opacity), sequencer order, neurocompiler APIs (compile_attract/fire_tape/pathfind/tape cache), INTERFACE_VERSION=7 product flags, and evidence pointers including h2h_full.md.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Subconcepts are a finite atlas of charts and flags over H_T: size-law partition κ(mnk, residency), sync morphism policy, and admission labels (optional tier vs measured 2×) without changing bilinear μ.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Use Intro 2 as the checklist before code changes: confirm ownership (<code>OWNER_ONLY=tensor_surface</code>), memory chart (InRam/arena vs lease-only metadata), sequencer order (tensor→nested_vec→bit), and iface product flags already documented above. Point evidence claims at <code>h2h_full.md</code> / <code>CLUSTER_PERFORMANCE.md</code>; do not invent new flags.</p>
+</section>
+
+<section id="pass3">
+<h2>Intro 3 — Mechanisms</h2>
+<h2>1. Elementwise via nested VPU→FPU</h2>
+<p>Module <code>exclusive_tu.soft_tensor</code> implements executioner kernels. <code>t_mul</code> / <code>t_add</code> / <code>t_fma</code> / <code>t_contract</code> / <code>t_batch_mul</code> call nested VPU (<code>v_mul_vec</code>, <code>v_fma</code>, <code>v_dot</code>, <code>v_burst_fire</code>), which call nested FPU atoms. Scalar bit helpers use nested ALU (<code>band_literal</code>). No raw <code>*</code>/<code>&amp;</code> on product pipe/parity/sequencer paths.</p>
+<h2>2. Product oneshot GEMM</h2>
+<p><code>t_matmul(a,b,*,out=None)</code> is the product matmul: one NumPy <code>@</code> / <code>np.matmul</code> fire (f64 default). Opt-in <code>t_matmul_f32</code> and <code>t_matmul_compiled_f32</code> never replace product default. Explicit tiled <code>t_matmul_tiled</code> is a mechanism path (panel schedule), not the attractor default.</p>
+<h2>3. Matrix Arena residency</h2>
+<p>Host: arm → load_block once → fire-N via <code>t_matmul_arena</code> or <code>t_matmul_block(device='host')</code>. VRAM: same residency API with f32 panels; <code>t_matmul_block(device='vram')</code> uses sync-once. Cached slices avoid re-slicing A[:m,:k] every fire.</p>
+<h2>4. Vertical fire</h2>
+<p>Module <code>vertical_fire</code> arms and runs multi-step programs.</p>
+<p>1. <strong>Arm.</strong> <code>arm_vertical_stack</code> binds nested VPU.</p>
+<p>2. <strong>Attractor evaluation.</strong> <code>compile_attract(steps)</code> builds a callable tape; for matmul methods it classifies MNK once and binds either host <code>t_matmul</code> or resident <code>t_matmul_large</code> (arena/block when method says so). Fire has no size if/else.</p>
+<p>3. <strong>Lean fire.</strong> <code>lean_fire</code> returns the bare result.</p>
+<p>4. <strong>Pathfinder evaluation.</strong> <code>chain_pathfind</code> updates <code>NEURON_LAYER</code>.</p>
+<p><code>product_chain</code> is bound to attractor while <code>PRODUCT_CHAIN_MODE == "attractor"</code>.</p>
+<h2>5. Deterministic size law</h2>
+<p><code>classify_matmul_size(m,n,k,residency=...)</code> returns <code>SMALL_HOST</code> or <code>LARGE_RESIDENT</code> from mnk cuts only. Large requires a residency witness (step flag, prior arena/VRAM arm, or method <code>t_matmul_large</code>). Without residency, large shapes stay host oneshot. This is one Surface with compile-time routing — not two Surfaces.</p>
+<h2>6. Optional VRAM + streams</h2>
+<p>VRAM is an optional product tier: callers who want GPU residency use arm/load/fire APIs. Streams (<code>vram_stream_arm</code>, <code>t_matmul_pipeline_promote_fire</code>) overlap H2D with compute for throughput; they do <strong>not</strong> redefine fair/block latency admit gates.</p>
+<h2>7. Data movement summary</h2>
+<div class="table-wrap"><table>
+<tr><th>Path</th><th>Movement</th></tr>
+<tr><td>Elementwise</td><td>lanes → nested VPU → nested FPU → result (in-process)</td></tr>
+<tr><td>Oneshot matmul</td><td>host A,B → NumPy GEMM → C (product)</td></tr>
+<tr><td>Size-law bind</td><td>compile_attract classifies mnk → host oneshot or t_matmul_large (no fire gate)</td></tr>
+<tr><td>Host arena</td><td>load once into A/B slabs → resident matmul into C</td></tr>
+<tr><td>VRAM resident</td><td>H2D once → device GEMM (+ sync) → device C view</td></tr>
+<tr><td>VRAM xfer_each</td><td>H2D every fire (anti-pattern H2H row)</td></tr>
+<tr><td>Pipeline promote‖fire</td><td>stream load ‖ stream matmul; final device sync</td></tr>
+<tr><td>SHMHist</td><td>Deliberate copy bounce (Historical only)</td></tr>
+<tr><td>Attractor</td><td>opstring → pull tensor-matching atoms → tape fire in RAM</td></tr>
+<tr><td>Pathfinder</td><td>opstring → hop execute → NEURON_LAYER trail</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Row-by-row number work uses helper shelves in the same shop. Everyday “table times table” is one quick press on the main computer. Leaving pages A, B, and C on the desk so you can multiply again without rewriting is the reserved-desk idea. Building a program is like recording a cassette of steps; choosing small-desk vs big-already-open-desk happens when you record, not every play. Extra graphics pages are optional. The chart shows what moves where.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Mechanisms: soft_tensor elementwise via nested VPU→FPU; product t_matmul oneshot; host/VRAM arena residency; vertical_fire compile_attract/lean_fire/pathfind; deterministic classify_matmul_size bind-once; optional VRAM+streams; data-movement summary including SHMHist as Historical only.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+μ oneshot vs μ^N on a fixed arena chart; κ size-law constant on a compile; σ sync-once vs sync-every; streams overlap λ‖μ without redefining admit ratios.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Implement mechanisms only as already named: <code>soft_tensor</code> elementwise via nest, product <code>t_matmul</code> oneshot, arena residency APIs, <code>vertical_fire</code> bind-once size-law, optional VRAM/streams. Do not add fire-time CPU/GPU ifs that bypass size-law bind, and do not treat xfer_each or SHMHist as product winners.</p>
+</section>
+
+<section id="pass4">
+<h2>Intro 4 — Wires</h2>
+<p><strong>Additional detail (wires).</strong> Campaign files under <code>livewire/exclusive_tu/</code> include <code>full_h2h.py</code>, <code>thermal_profile.py</code> and <code>data/thermal_profile.json</code>, <code>gpu_governor.py</code>, <code>resident_buckets.py</code>, expanded <code>matrix_arena_vram.py</code> (<code>ResidentPipeline</code>, <code>HotBandSeat</code>), and router updates in <code>tile_grid_memory.py</code>.</p>
+<h2>Directory layout</h2>
+<pre><code>Livewire Tensor Liquid Surface/
+  livewire/
+    tensor_surface/           # public façade
+    exclusive_tu/             # executioner (OWNER_ONLY)
+      interface.py            # INTERFACE_VERSION=7, PRODUCT_*, SIZE_LAW cuts, OPS
+      soft_tensor.py
+      matrix_arena.py
+      matrix_arena_vram.py
+      compiled_gemm/
+      nested_vpu/
+      vertical_fire.py
+      pipes.py / parity.py / promote.py / tiling.py
+    tu_stack_sequencer.py
+  DOCS/TENSOR_DOCUMENTATION.html
+  TENSOR_CLUSTER_H2H.md
+  CLUSTER_PERFORMANCE.md
+</code></pre>
+<h2>Callable map</h2>
+<div class="table-wrap"><table>
+<tr><th>Symbol</th><th>Module</th><th>Role</th></tr>
+<tr><td><code>t_mul</code> / <code>t_add</code> / <code>t_fma</code></td><td>soft_tensor → nested_vpu</td><td>Elementwise via FPU</td></tr>
+<tr><td><code>t_matmul</code></td><td>soft_tensor</td><td>Product oneshot f64 GEMM</td></tr>
+<tr><td><code>classify_matmul_size</code> / <code>t_matmul_large</code></td><td>soft_tensor / vertical_fire</td><td>Size-law classify + large resident atom</td></tr>
+<tr><td><code>t_matmul_f32</code> / <code>t_matmul_compiled_f32</code></td><td>soft_tensor / compiled_gemm</td><td>Opt-in f32 host / rust-preferred</td></tr>
+<tr><td><code>t_matmul_arena</code> / <code>t_matmul_block</code></td><td>soft_tensor</td><td>Resident fire / fire-N</td></tr>
+<tr><td><code>arena_arm</code> / <code>arena_load_block</code> / <code>arena_view</code></td><td>matrix_arena</td><td>Host third space</td></tr>
+<tr><td><code>arena_arm_vram</code> / <code>t_matmul_vram_resident</code></td><td>matrix_arena_vram</td><td>Optional VRAM residency</td></tr>
+<tr><td><code>vram_stream_arm</code> / <code>t_matmul_pipeline_promote_fire</code></td><td>soft_tensor</td><td>Throughput pipeline</td></tr>
+<tr><td><code>compiled_backend_probe</code></td><td>compiled_gemm</td><td>Zeros smoke probe</td></tr>
+<tr><td><code>compile_attract</code> / <code>lean_fire</code> / <code>chain_pathfind</code></td><td>vertical_fire</td><td>Attractor / Pathfinder</td></tr>
+</table></div>
+<h2>From opstring to runtime</h2>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Wire sequence</th></tr>
+<tr><td>Attractor</td><td>opstring → pull tensor-matching atoms → coalesce tape → fire (oneshot matmul default)</td></tr>
+<tr><td>Pathfinder</td><td>opstring → hop execute → <code>NEURON_LAYER</code> trail → submit with reflection</td></tr>
+<tr><td>Optional VRAM tier</td><td>arm_vram → load_block → resident/block fire (explicit; not product default)</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This is the floor plan and the name tags: which folder is which room, which doorbell rings which helper, and which hallway you walk for the fast path, the explain-it path, or the optional graphics notebook.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Wires: directory layout under livewire/tensor_surface and exclusive_tu (including campaign files full_h2h, thermal_profile, gpu_governor, resident_buckets, HotBandSeat), callable map (t_matmul, arenas, compile_attract, …), and opstring→runtime sequences for Attractor, Pathfinder, and optional VRAM tier.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Wiring is the concrete presentation of morphisms already named in earlier passes: symbols as evaluation maps on charts of H_T.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Locate symbols from the callable map before editing. Wire changes belong with their module (<code>tile_grid_memory</code> router, <code>vertical_fire</code> attractor/pathfind, <code>matrix_arena*</code> residency). Prefer Experimental promote for risky seats; do not edit upstream from a clone as the write target.</p>
+</section>
+
+<section id="pass5">
+<h2>Intro 5 — Four voices</h2>
+<h2>1. What the Tensor Surface is</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This shop is for big grids of numbers—tables times tables—and for doing many decimals in a row when a whole line needs the same job. A short string of tiny “address stickers” shapes the map of the shop, so finding the next tool is a jump to the right locker, not a scavenger hunt. Matching tools gather into this program’s own memory for fast work. When it needs a whole row of decimals or tiny on/off bits, it asks a helper shelf inside the same shop instead of mailing every step across town.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within DAGNES, Livewire Tensor Liquid Surface hosts tensor/matrix atoms and arms a vertical operator stack. Hilbert find + JUMP stamps resolve neuron coordinates for CPU-resident dispatch; matching atoms coalesce toward an Attractor for zero-lookup execution in RAM. A nested VPU bind (owning nested FPU/ALU) keeps a TU-local stack a single processing unit. Pathfinder remains the explicit reflective pipeline; Attractor is the product speed path with tensor-first bias. Product matmul is Dry oneshot; VRAM residency is an optional admitted tier.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H_T be the real Hilbert space of square-summable activations on this DAGNES lattice. A finite string of neurons realizes the local Hilbert chart for routing. The neurocompiler is a map on H_T sending an opstring-shaped query to destination coordinates without exhaustive search. The Attractor is the contraction A toward ψ★ ∈ H_T that pulls tensor-matching atoms into memory for zero-lookup evaluation on the process-local chart. Completeness under the activation norm makes H_T a Hilbert space in the strict sense. Matmul on the product path is the bilinear map (A,B) ↦ AB on host frames; optional VRAM is a change of chart, not a change of the attractor default.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Orientation for agents: Tensor Surface = DAGNES tensor grid with nested VPU→FPU/ALU, Hilbert find+JUMP, tensor_first Attractor into RAM. Default GEMM = oneshot; VRAM = optional tier; Pathfinder = reflective trail only. Do not collapse these into one pipeline.</p>
+
+<h2>2. Process-local leads and Matrix Arena</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+When a fast table step runs, its numbers sit in notebooks that belong to this program—sometimes plain pages, sometimes three reserved desk pages labeled A, B, and C. The graphics notebook is optional: you only open it if you choose that path. The locker-jump already pointed at the right place, so it does not mail the numbers through a shared hallway.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Process-local InRam slabs and host Matrix Arena A/B/C are the working charts of H_T on the hot path. Optional VRAM arena is a device chart with f32 panels, load-once residency, and boundary synchronization. Hilbert-routed Attractor coalescence yields zero-lookup fire without OS SharedMemory on the winning path; gateway leases remain descriptor metadata.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+The in-RAM lead is a finite local frame of H_T. The host arena is a reserved triple of matrices (A,B,C) with shapes bounded by arm extents; evaluation of GEMM is an in-place update C ← AB on that frame. VRAM residency is an isometric transport of the same algebraic operation to a device chart with an explicit synchronization morphism before readback. Cross-process shared memory is an optional change of chart, not a factor of same-process evaluation in H_T.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Hot operands live in process-local slabs/arena after Attractor pull. Optional VRAM is a caller chart. Never create OS SharedMemory on the product hot path (SHMHist is Historical/H2H only).</p>
+
+<h2>3. Attractor and Pathfinder</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Fast mode means: a special magnet pulls in the table tools that match the instruction, puts them in memory, and runs them right away—usually one big table-times-table. Explain mode means: walk the instruction step by step, leave footprints, and retell what happened.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Attractor compiles matching atoms into a together program and submits immediately (tape / lean_fire). Matmul steps use <code>t_matmul</code> oneshot—never expand panels into the tape. Pathfinder traverses the opstring, plots JUMP/neuron hops into NEURON_LAYER, and returns an inspectable trail. Product bind is Attractor; Pathfinder is explicit.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+In H_T, Attractor is the contraction A: opstring → ψ★ selecting tensor atom coordinates for immediate evaluation. Pathfinder is a recorded path γ ⊂ H_T maximizing reconstructibility. Same Hilbert space; different pipeline purpose. The product GEMM atom is a single bilinear evaluation, not a path of panel morphisms.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Choose Attractor for production fire (pull→coalesce→oneshot). Choose Pathfinder only when the operator needs NEURON_LAYER trail/reflection. Same Hilbert substrate; bias stays <code>tensor_first</code>.</p>
+
+<h2>4. Why winners define the tree</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The tools that won the timing races stay on this workbench. Their times are on the head-to-head scoreboard. The others stay in the Historical museum. The graphics path can still be offered as an optional tool even if it has not yet beaten the “twice as fast” race.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+H2H (tests × contenders, median µs; p: proxy for non-native) admits which atoms remain poured. Winners stay under livewire/; demotions are Historical. Policy status <code>ADMITTED_OPTIONAL_TIER</code> is separate from measured 2× eligibility (<code>product_admit_vram_measured</code>).</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Admission is an empirical argmin of latency over contenders equivalent under correctness tests against reference oracles. Retained winners form the practical working frame of H_T for this surface’s poured basis. Optional-tier policy is a labeled embedding of a contender chart, not a claim that the argmin already crossed the 2× threshold.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Treat poured tree membership as H2H-admitted: exclusive_tu, nested VPU, Matrix Arena, optional VRAM. Demotions stay Historical. Do not restore demoted contenders without a new evidence order.</p>
+</section>
+
+<section id="api-reference">
+<h2>API reference — <code>tensor_surface</code></h2>
+<p>Public package root: <code>API/</code>. Import name: <code>tensor_surface</code>. Source of truth: <code>API/tensor_surface/__init__.py</code> (version <code>1.0.0</code>). The API wraps the live Tensor Unit under <code>livewire/exclusive_tu</code>; it does <strong>not</strong> re-implement kernels. In-tree façade <code>livewire.tensor_surface</code> remains for internal imports.</p>
+<p><strong>Attribution (mandatory for all uses):</strong> © 2026 Jeremy Harford &amp; Lilian Harford. <code>boot()</code> prints that line once per process. See <a href="#licensing">Licensing</a>.</p>
+<p>These are the public Python callables (module functions and <code>TensorUnit</code> methods). There is no separate HTTP/REST server; each entry below is a method you call from Python.</p>
+
+<h3>Install / import path</h3>
+<ul>
+<li><strong>Dev:</strong> from the Tensor Surface project root, <code>pip install -e API</code>. Put the project root on <code>PYTHONPATH</code> or set <code>WET_TENSOR_ROOT</code>. Marker file: <code>.tensor_surface_root</code>.</li>
+<li><strong>Production:</strong> one-click <code>INSTALL.cmd</code> (see <a href="#install-now">Install Now</a>) installs into <code>%LOCALAPPDATA%\Wet\TensorSurface\</code> and registers the API in that venv.</li>
+<li><strong>Optional env:</strong> <code>WET_TENSOR_ROOT</code>, <code>WET_TENSOR_DATA</code>, <code>WET_VECTOR_ROOT</code>.</li>
+<li><strong>Native calc:</strong> <code>tu_gemm</code> must be importable for host/CUDA seats.</li>
+</ul>
+
+<h3>Overall API</h3>
+<p>Use <code>import tensor_surface as ts</code>, then <code>ts.boot()</code> → work → <code>close()</code>. Module exports: <code>__version__</code>, <code>ATTRIBUTION</code>, <code>attribution</code>, <code>boot</code>, <code>TensorUnit</code>, <code>GpuUnavailable</code>, <code>NotBooted</code>.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This is the front door to the table-multiply shop. You walk in (import), turn the lights on (boot), do your table work, ask how things are set, and turn the lights off (close). You do not rebuild the engines in the basement from this door.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Façade over exclusive_tu + tu_gemm. No kernel re-implementation in API/. Product matmul stays routed epoch f32 via matmul(); VRAM/GPU are capability-gated, not silent Dry oneshot defaults.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+API is a façade morphism onto the same bilinear μ and residency charts; no separate algebra.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Integrate via tensor_surface only for callers. Edit exclusive_tu only under explicit order. Do not add HTTP/REST servers here unless ordered. Prefer boot→matmul/status/configure→close; require_gpu before GPU-mandatory flows.</p>
+
+
+<h3 id="api-attribution"><code>attribution() → str</code></h3>
+<p>Required credit string. Appends the path to project-root <code>NOTICE</code> when that file exists.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This is the name-tag string: who made the shop. You should show it whenever you use the shop—even if you are only practicing at home.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Returns ATTRIBUTION plus optional NOTICE path. Mandatory for all uses including private. boot() also prints ATTRIBUTION once per process.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Attribution is an invariant label on every use morphism; not optional metadata.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Always surface attribution() (or the printed boot line) in demos, installers, and redistributed wrappers. Do not strip the © credit.</p>
+
+
+<h3 id="api-boot"><code>boot(threads=16, **configure_kw) → TensorUnit</code></h3>
+<p>Construct and boot a <code>TensorUnit</code> (also available as <code>TensorUnit.boot</code>). Prints attribution once; starts <code>grid_memory_start</code>; applies optional <code>configure_routing</code> kwargs; auto-sets <code>enable_gpu_default</code> from <code>tu_gemm.cuda_available()</code> when present.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Boot is turning the shop lights on and unlocking the workbenches. It prints the credit name once, starts the memory helpers, and uses the graphics helper if your computer has one.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+boot → grid_memory_start(threads) → optional configure_routing(**kw) → probe CUDA for enable_gpu_default. Returns booted TensorUnit. Soft-fails the CUDA probe if tu_gemm is missing.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Boot selects the initial chart and seat-policy state before any μ evaluation.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Call boot before any instance method. Pass configure kwargs at boot or later via configure(). Do not assume GPU without status()/require_gpu().</p>
+
+
+<h3 id="api-configure"><code>TensorUnit.configure(**kwargs) → dict</code></h3>
+<p>Forwards to <code>tile_grid_memory.configure_routing</code>. Raises <code>NotBooted</code> if not booted. No kwargs → return current flag snapshot. Kwargs (all optional): <code>enable_pool</code>, <code>enable_blas_bridge</code>, <code>enable_nrpack</code>, <code>pool_256_active</code>, <code>out_arena</code>, <code>enable_laned512</code>, <code>enable_gpu_default</code>, <code>enable_gpu_thermal_relief</code>, <code>enable_relief_pipeline</code>. Snapshot also includes <code>laned512_capable</code> / <code>gpu_capable</code>.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Configure is flipping labeled switches on the wall: which chairs are allowed, whether the sleeping special lane can wake up, whether stay-upstairs rescue is on. Asking with no flips just reads the switch panel.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Thin wrapper over configure_routing. enable_laned512 / enable_gpu_default are AND-gated by capability. enable_relief_pipeline gates ResidentPipeline/buckets/HotBandSeat paths.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Configure is a discrete policy update on seat-selection state; it does not change μ itself.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Toggle only intended kwargs. Keep laned512 dormant unless ordered. After changes, re-read status()/configure() before claiming seat behavior.</p>
+
+
+<h3 id="api-status"><code>TensorUnit.status() → dict</code></h3>
+<p>Returns <code>attribution</code>, <code>booted</code>, <code>project_root</code>, routing flags, <code>tu_gemm</code> bool, <code>cuda_available</code> bool. Raises <code>NotBooted</code> if not booted.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Status is asking the shop, “Are the lights on? Where is the building? Which switches are flipped? Do we have the native calculator and a graphics card?”</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Aggregates project_root resolution, configure_routing snapshot, and tu_gemm/CUDA probe results for operator/agent introspection.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Status is a read of the current policy/capability state, not an evaluation of μ.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Prefer status() before diagnosing seat/GPU issues. Do not invent flags absent from the returned dict.</p>
+
+
+<h3 id="api-matmul"><code>TensorUnit.matmul(a, b, out=None) → ndarray</code></h3>
+<p>Coerces <code>a</code>/<code>b</code> to contiguous <code>float32</code>; allocates <code>out</code> if omitted; calls <code>t_matmul_grid_epoch</code> (routed epoch matmul). Raises <code>NotBooted</code> if not booted.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Matmul multiplies two number-tables and gives you the answer table. It picks a good chair for the job (tiny, packed, graphics, …) behind the scenes.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Public GEMM entry: ascontiguousarray f32 → t_matmul_grid_epoch. Router chooses seat; not a place to re-implement SGEMM.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+matmul realizes μ(A,B)=AB on the host/device chart selected by the router.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Use matmul for product integration tests and callers. Pass out= when reusing buffers. Do not bypass with cupy/torch inside API/.</p>
+
+
+<h3 id="api-apply-resident-bucket"><code>TensorUnit.apply_resident_bucket(bucket_id, **kwargs)</code></h3>
+<p>Wraps <code>livewire.exclusive_tu.apply_bucket</code>. Buckets: <code>llm_ffn</code> (needs <code>ups=</code>/<code>downs=</code>), <code>llm_stack</code>, <code>gfx_patch</code>, <code>generic</code> (need <code>weights=</code>). Requires relief pipeline enabled. Raises <code>NotBooted</code> / <code>ValueError</code> on bad args.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This builds a stay-upstairs recipe pack with a name—like “LLM sandwich layers” or “graphics patch”—so many multiplies can keep ingredients on the graphics desk instead of shipping every answer downstairs.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Factory for named ResidentPipeline graphs via apply_bucket. Requires enable_relief_pipeline. Unknown bucket_id → ValueError.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Selects a residency chart family (bucket) before repeated μ on held weights.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Only call when relief pipeline is on. Supply required ups/downs or weights. Prefer this over judging one-shot transfer LOSS alone.</p>
+
+
+<h3 id="api-resident-pipeline"><code>TensorUnit.resident_pipeline(*args, **kwargs)</code></h3>
+<p>Wraps <code>build_relief_pipeline(input_shape, weights, *, arena_mb=None)</code>. Raises <code>NotBooted</code> if not booted; underlying path requires relief pipeline enabled.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This builds a custom stay-upstairs chain: you say the shape and the weight pages, and it keeps them on the graphics desk for a pipeline of multiplies.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Thin wrapper over build_relief_pipeline. Optional arena_mb sizing; default sizing uses free-VRAM caps inside exclusive_tu.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Constructs an explicit held-resident chart for a weight chain; μ runs with reduced host↔device λ on interiors.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Use for transfer-bound chains below relief intensity floor. Do not leave pipeline enabled if the operator ordered it off.</p>
+
+
+<h3 id="api-require-gpu"><code>TensorUnit.require_gpu() → None</code></h3>
+<p>Raises <code>GpuUnavailable</code> with newcomer-friendly fix text if CUDA/driver is not usable. Does not install drivers; NVIDIA components are not redistributed.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This checks, “Do we really have a working graphics helper?” If not, it stops with a clear note: install a driver or stay on the main computer.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Probe tu_gemm.cuda_available(); raise GpuUnavailable with install-or-CPU guidance. Soft detail included on unexpected probe failures.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+A guard predicate on device-chart availability before committing to GPU-mandatory flows.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Call before GPU-mandatory demos. Catch GpuUnavailable and surface the message; do not pretend GPU exists.</p>
+
+
+<h3 id="api-launch-h2h"><code>TensorUnit.launch_h2h(*args) → int</code></h3>
+<p>Subprocess <code>python -u livewire/exclusive_tu/full_h2h.py *args</code> from the resolved project root; returns exit code. Raises <code>FileNotFoundError</code> if the script is missing.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This starts the big head-to-head scoreboard as a separate program and tells you the exit number. Zero means the answers check passed; non-zero means something failed the answers check.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+subprocess.call full_h2h.py with CLI flags (e.g. --quick, --lab-mode, --rescan). Exit 0 = CORRECTNESS rollup clean; nonzero = FAIL (or Esc abort 130 in lab).</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+launch_h2h is a measurement functor, not part of μ evaluation.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Prefer launch_h2h/--quick for evidence from API context. Treat nonzero as CORRECTNESS FAIL unless Esc abort. Do not invent a second harness.</p>
+
+
+<h3 id="api-close"><code>TensorUnit.close() → None</code></h3>
+<p>Drops boot handles. Call <code>boot()</code> again before further instance methods.</p>
+<h4>Four voices</h4>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Close turns the shop lights off and puts the tools away for this session. Turn them on again with boot before more work.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Clears TensorUnit._tg and module boot flag. Subsequent methods raise NotBooted until boot().</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Close discards the live chart handle; it does not erase on-disk profiles.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Always close in finally/cleanup for long-lived agents. Re-boot before reuse; do not cache stale TensorUnit across process-level path changes without status().</p>
+
+
+<h3>Errors</h3>
+<ul>
+<li><code>NotBooted</code> — instance method before <code>boot()</code>.</li>
+<li><code>GpuUnavailable</code> — from <code>require_gpu()</code> when CUDA/driver is missing/unusable.</li>
+<li><code>FileNotFoundError</code> — <code>launch_h2h</code> if <code>full_h2h.py</code> is missing.</li>
+<li><code>ValueError</code> — resident bucket helpers with missing/unknown args.</li>
+</ul>
+
+<h3>Minimal example</h3>
+<pre><code>import numpy as np
+import tensor_surface as ts
+
+print(ts.attribution())
+tu = ts.boot()
+a = np.random.randn(256, 256).astype(np.float32)
+b = np.random.randn(256, 256).astype(np.float32)
+c = tu.matmul(a, b)
+print(tu.status())
+tu.close()
+</code></pre>
+
+<h3>Smoke / evidence</h3>
+<ul>
+<li>Installer smoke: <code>API/tests/test_smoke_matmul.py</code>.</li>
+<li>Full evidence: <code>tu.launch_h2h()</code> or <code>full-h2h</code> → <code>livewire/exclusive_tu/data/h2h_full.md</code>.</li>
+</ul>
+</section>
+
+<section id="whats-different">
+<h2>What's different about Tensor Surface</h2>
+<p><strong>Additional differences (campaign).</strong> Own GPU math without cupy/torch; thermally shaped H2H with cool-on-repeat on the known low band; hypothesis-following GPU relief with hysteresis; rescue-by-residency for transfer-bound graphs; one console (<code>full-h2h</code>) for CPU, GPU-lane, affected-band, and bucket evidence; sidecars (<code>tu_gemm</code>, scans) carry FLOPs while Python owns policy.</p>
+<p>This section is Tensor-specific. It has no identical ALU/FPU/VPU twin paragraph: it states how TU extends the grid. Four voices close this section; mathematician and academic software engineer texts received <strong>two revision passes</strong> for completeness (revision markers below).</p>
+
+<h3>Difference checklist (table)</h3>
+<div class="table-wrap"><table>
+<tr><th>Topic</th><th>ALU</th><th>FPU</th><th>Vector (VPU)</th><th>Tensor (TU)</th></tr>
+<tr><td>Attractor bias</td><td>bit-first</td><td>float-first</td><td>float_vec_first</td><td>tensor_first</td></tr>
+<tr><td>Owned nests/clones</td><td>exclusive FPU clone</td><td>float_bit_alu clone</td><td>nested_fpu + nested_alu</td><td>nested_vpu (→ FPU+ALU)</td></tr>
+<tr><td>Must peer embed TU?</td><td>no</td><td>no</td><td>no</td><td>n/a (TU is asymmetric extender)</td></tr>
+<tr><td>Hot memory</td><td>InRamLead</td><td>InRamLead</td><td>InRamLead + SoA</td><td>InRam slabs + Matrix Arena (+ optional VRAM)</td></tr>
+<tr><td>Product SHM</td><td>no</td><td>no</td><td>no</td><td>no (SHMHist only)</td></tr>
+<tr><td>Signature atoms</td><td>band, arm</td><td>fp_mul, soft_float_3step</td><td>v_mul_vec, v_normalize_fast</td><td>t_matmul oneshot, t_matmul_large, t_matmul_arena, t_matmul_block</td></tr>
+<tr><td>Matrix Arena</td><td>—</td><td>—</td><td>—</td><td>host A/B/C; optional VRAM f32</td></tr>
+<tr><td>Product matmul</td><td>—</td><td>—</td><td>—</td><td>Dry oneshot f64 (never silent VRAM)</td></tr>
+<tr><td>Size law</td><td>—</td><td>—</td><td>—</td><td>deterministic_mnk_cut; bind-once at attract compile</td></tr>
+<tr><td>VRAM tier</td><td>—</td><td>—</td><td>—</td><td>optional / ADMITTED_OPTIONAL_TIER</td></tr>
+<tr><td>Interface version</td><td>surface-local</td><td>surface-local</td><td>3</td><td>7</td></tr>
+<tr><td>Central MicroNN for local fire</td><td>not required</td><td>not required</td><td>not required</td><td>not required (local vertical_fire)</td></tr>
+<tr><td>Sequencer order</td><td>bit → arm → FPU</td><td>float → bit</td><td>vec_float → bit</td><td>tensor → nested_vec → bit</td></tr>
+<tr><td>Symmetry claim</td><td>ALU↔FPU dual</td><td>FPU↔ALU dual</td><td>asymmetric_vpu_owns_clones</td><td>asymmetric_tu_owns_vpu</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Tensor Surface is a fourth workshop. It multiplies whole tables of numbers and can keep reserved pages A, B, and C ready so it does not rewrite them every time. It keeps a “row helper” shelf inside for whole lines of decimals. The bit shop and the decimal shop still help each other as twins; the row shop keeps its own helpers; this table shop keeps a row helper inside, but it does not force the other shops to keep a table twin. Everyday table-multiply stays on the main computer; the graphics notebook is an optional extra.</p>
+
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within DAGNES, Livewire Tensor Liquid Surface is the tensor-homed grid (<code>OWNER_ONLY=tensor_surface</code>, <code>INTERFACE_VERSION=7</code>). Product packages live under <code>livewire/exclusive_tu</code>: <code>soft_tensor</code> (executioner: oneshot <code>t_matmul</code>, elementwise via nested VPU, arena/block/VRAM hooks), <code>nested_vpu</code> (dynamic bind of Vector soft_vector + nested_alu/nested_fpu handles), <code>matrix_arena</code> / <code>matrix_arena_vram</code> (host third space; optional f32 VRAM with sync policy and stream pipeline), <code>compiled_gemm</code> (rust_preferred_cupy_fallback: native SGEMM/cuBLAS when present; cupy/torch fallback), <code>vertical_fire</code> (<code>compile_attract</code> bind-once size-law / <code>fire_tape</code> / <code>lean_fire</code> / <code>product_chain</code>; Pathfinder explicit; matmul tape = host oneshot or <code>t_matmul_large</code>), <code>pipes</code>/<code>parity</code> (InRam lead via FPU; SHMHist contender only), and <code>tu_stack_sequencer</code> (tensor → nested vec → local bit). Symmetry is <code>asymmetric_tu_owns_vpu</code>: TU embeds a VPU nest; VPU embeds FPU+ALU; ALU/FPU dual-embed each other but need not embed TU. Hot memory is InRam slabs + Matrix Arena; gateway leases are attach metadata. Product flags: <code>PRODUCT_MATMUL=t_matmul_oneshot_single_fire</code>, <code>PRODUCT_MATMUL_SIZE_LAW=deterministic_mnk_cut</code> (SMALL_MAX_MNK=1048576, LARGE_MIN_MNK=4194304), <code>PRODUCT_COMPILED_GEMM=rust_preferred_cupy_fallback</code>, <code>PRODUCT_VRAM_TIER=optional</code>, <code>PRODUCT_VRAM_STATUS=ADMITTED_OPTIONAL_TIER</code>; measured fair/block gates are honest and separate (latest H2H: fair≈4.15×, block≈5.07× → ELIGIBLE_PENDING_WET_DECISION). Sync: default sync on single resident fire; block/load batch sync once at boundary. H2H admits atoms with tests×contenders (median µs; p: proxy). Local Attractor fire does not require Central MicroNN. Anti-patterns (do not reintroduce): silent VRAM as product default; hide measured NOT_ADMITTED behind optional tier; two Tensor Surface trees for 2×; claim streams closed fair admit; quant before compiled when fair≪2×; per-fire <code>_dlog</code>; <code>TENSOR_POUR=1</code> when only H2H is intended. Build order: optional-tier → compiled probe → iface v7 → streams → tier-3 rust/cuBLAS → size-law iface v7 (bind-once) → dense H2H → Wet decision on measured eligibility. Public façade: <code>livewire.tensor_surface</code>; exclusive executioner: <code>livewire.exclusive_tu</code>.</p>
+
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H_T be the real Hilbert space of square-summable neuron activations on the Tensor DAGNES lattice, with inner product ⟨·,·⟩ by overlapping charge. A matrix triple (A,B,C) with shapes m×k, k×n, m×n is a chart-valued section of finite-dimensional frames over H_T; GEMM is the bilinear map μ:(A,B)↦AB realized as one product atom (oneshot) or as N iterations of μ on a fixed arena chart (block residency). The neurocompiler (Hilbert find + JUMP) is a map on H_T sending an opstring-shaped query to destination coordinates without exhaustive grid search. The Attractor A_T : opstring → ψ★ ∈ H_T is a contraction that preferentially pulls tensor atoms (<code>t_matmul</code>, <code>t_matmul_arena</code>, <code>t_fma</code>, …) into a together program for zero-lookup fire in the process-local frame. Nested VPU is an embedding ι_V : H_V ↪ H_T so elementwise stacks remain a single processing unit; asymmetry means there is no required reverse embedding H_T ↪ H_V as a peer obligation on Vector (contrast ALU↔FPU pairwise dual embed). Device residency is a chart change ψ: host→device with a synchronization morphism σ that restores a total order before any D2H read; sync-once on a block of N fires replaces N applications of σ with one σ∘μ^N. Pathfinder remains a recorded path γ ⊂ H_T for reconstructibility; product bind is Attractor. Empirical admission selects poured atoms by argmin latency among correctness-equivalent contenders (TENSOR_CLUSTER_H2H). Fair admit compares median latency of VRAM resident f32 fire to CPU f32 oracle; block admit compares 8× resident APIs. Threshold 2× is a policy cut on those ratios, not a change of μ. Optional-tier status labels ψ as product-available without asserting the cut. Hilbert / neurocompiler / neurons remain invariants of the routing substrate.</p>
+
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+TU-specific invariants for agents: <code>asymmetric_tu_owns_vpu</code>; product flags PRODUCT_MATMUL=oneshot, size-law bind-once at <code>compile_attract</code>, VRAM optional/ADMITTED_OPTIONAL_TIER (measured 2× is separate). Local fire does not require Central MicroNN. Anti-patterns in the checklist above are hard stops—do not reintroduce them.</p>
+</section>
+
+<section id="size-law">
+<h2>Size law — deterministic MNK cut (iface v7)</h2>
+<p><strong>Additional detail (campaign).</strong> Size law still cuts SMALL_HOST versus LARGE_RESIDENT. It composes with GPU relief and seat routing: a shape may be large enough for residency yet still need <code>gpu_hot</code> or held-resident buckets when intensity is transfer-bound.</p>
+<p>One Tensor Surface. Size routing is a compile-time Attractor bind, not a second Surface and not a fire-time gate.</p>
+
+<ul>
+<li><strong>Cuts.</strong> SMALL_MAX_MNK = 1,048,576 (128×128×64). LARGE_MIN_MNK = 4,194,304 (256×64×256).</li>
+<li><strong>Classify.</strong> <code>classify_matmul_size(m,n,k,residency=False)</code> — no I/O, no probe.</li>
+<li><strong>Bind.</strong> <code>compile_attract</code> only; fire has no size if/else.</li>
+<li><strong>Anti-patterns.</strong> Two Surfaces for small/large; fire-time GPU/CPU if; silent VRAM default for product oneshot.</li>
+</ul>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Small tables always use the everyday main-computer multiply. Huge tables that already live open on the graphics notebook use the big stay-there multiply. The choice is made when the program is built, not every time you press go.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+<code>PRODUCT_MATMUL_SIZE_LAW=deterministic_mnk_cut</code>. Pure classify: <code>mnk = m*n*k</code>; if <code>mnk &gt;= LARGE_MIN_MNK</code> and a residency witness is present → <code>LARGE_RESIDENT</code> else <code>SMALL_HOST</code>. Cuts: <code>SMALL_MAX_MNK=1048576</code>, <code>LARGE_MIN_MNK=4194304</code>. Mid-band and large-without-residency stay host oneshot. <code>compile_attract</code> binds the chosen atom once; <code>fire_tape</code> has zero size branching. <code>t_matmul_large</code> is the resident large atom (requires LARGE_MIN_MNK+ and residency). Tape cache anchors the steps list (<code>_TAPE_CACHE_ANCHOR</code>) so <code>id(steps)</code> cannot collide after GC/reload.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let φ(m,n,k)=mnk. Define the cut map κ: φ × {0,1}_residency → {host, resident}. κ is constant on each attractor compile; evaluation of μ uses the chart selected by κ without re-testing φ at fire. This is a discrete partition of shape space, not a continuous optimizer and not a second lattice.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Size-law work: classify with <code>classify_matmul_size</code>; bind once in <code>compile_attract</code>; keep fire free of size branching. Large+residency → <code>t_matmul_large</code>; else host oneshot. Never split into two Surfaces for small/large.</p>
+</section>
+
+<section id="matrix-arena-vram">
+<h2>Matrix Arena, VRAM, sync, and compiled hooks</h2>
+<p><strong>Additional detail (campaign).</strong> Beyond optional VRAM contender paths, main boots GPU slabs for <code>ResidentPipeline</code>, resident buckets, and <code>HotBandSeat</code> when GPU routing is enabled. Residency and reestablish-if-lost are product behavior; streams remain a transport detail.</p>
+<p>This section expands post-FBF arena / VRAM / tier-2 law. It does not replace Intro 3 mechanisms; it records the product contract after sync and optional-tier plans.</p>
+
+<ul>
+<li><strong>Host arena.</strong> <code>arena_arm</code> → <code>arena_load_block</code> → <code>t_matmul_arena</code> / <code>t_matmul_block(device='host')</code>. Cached slices key on (m,n,k,slots); invalidate on arm/load/reset.</li>
+<li><strong>VRAM arena.</strong> f32 default; zeros probe (no curand); cupy first, torch fallback; VRAM cap fraction 0.25; abort if free &lt;512&nbsp;MB.</li>
+<li><strong>Sync policy.</strong> Single-fire resident: <code>sync=True</code> (H2H-comparable). Block/load: internal <code>sync=False</code>, one <code>vram_synchronize()</code> at boundary. <code>xfer_each</code> always syncs (anti-pattern row).</li>
+<li><strong>Optional tier.</strong> <code>PRODUCT_VRAM_STATUS=ADMITTED_OPTIONAL_TIER</code> means callers may use residency APIs; measured fair/block gates stay visible.</li>
+<li><strong>Compiled (tier-3).</strong> <code>PRODUCT_COMPILED_GEMM=rust_preferred_cupy_fallback</code>: <code>compiled_backend_probe</code> prefers native Rust host SGEMM + cached cuBLAS resident; cupy/torch fallback. Soft-fail if toolchain missing. Does not flip <code>PRODUCT_MATMUL</code>.</li>
+<li><strong>Streams.</strong> ≤2 streams; pipeline promote‖fire is a throughput row; fair-gate delta designed 0.</li>
+<li><strong>Anti-patterns.</strong> Silent VRAM product default; hide NOT_ADMITTED; per-fire dlog; raise GPU loop caps to fake 2×; two Surface trees for admit.</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Metric (latest H2H, iface v7)</th><th>≈ value</th><th>Notes</th></tr>
+<tr><td>VRAM resident 256 f32</td><td>25.2 µs</td><td>VramTU native (cublas_sgemm)</td></tr>
+<tr><td>CPU f32 oracle Tu</td><td>104.5 µs</td><td>Fair denominator</td></tr>
+<tr><td>Fair speedup</td><td>4.147×</td><td>≥2.0× → measured eligible</td></tr>
+<tr><td>Block VRAM API 8×</td><td>187.2 µs</td><td>vs host API 949.0 → 5.069×</td></tr>
+<tr><td>Size-law large resident bind</td><td>26.4 µs</td><td>VramTU; compile bind-once</td></tr>
+<tr><td>Pipeline 8× promote+fire</td><td>~1844 µs</td><td>Includes H2D; not admit cell</td></tr>
+<tr><td>Measured admit</td><td>ELIGIBLE_PENDING_WET_DECISION</td><td>fair+block ≥2×; Wet decides pour</td></tr>
+<tr><td>Policy status</td><td>ADMITTED_OPTIONAL_TIER</td><td>Flexibility (unchanged)</td></tr>
+<tr><td>Size law</td><td>deterministic_mnk_cut</td><td>PRODUCT_MATMUL_SIZE_LAW</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Think of three reserved notebook pages labeled A, B, and C. You write the tables once, then multiply many times without rewriting. The graphics notebook is optional: open it only when you want that path. When several multiplies share one “wait until done” at the end, you wait once instead of after every page.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Host Matrix Arena is <code>arena_arm</code> → <code>arena_load_block</code> → <code>t_matmul_arena</code> / <code>t_matmul_block(device='host')</code> with slice-cache keys <code>(m,n,k,slots)</code>. VRAM arena is f32, zeros probe, cupy-first/torch-fallback, 0.25 free-VRAM cap, abort under 512&nbsp;MB free. Sync law: single resident fire defaults <code>sync=True</code>; block/load use internal <code>sync=False</code> plus one <code>vram_synchronize()</code>. Compiled phase-1 is probe + resident hook; streams ≤2 for promote‖fire throughput. None of this flips <code>PRODUCT_MATMUL</code>.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Arena residency fixes charts A,B and evaluates μ^N for N fires. Synchronization σ is an order morphism: σ∘μ^N (sync-once) versus (σ∘μ)^N (sync-every). Compiled/stream charts change constant factors and overlap, not the bilinear definition of μ. Fair admit is a ratio of medians on equal shapes; policy optional-tier is a labeled availability, not a proof that the ratio ≥2.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Arena/VRAM edits: keep host arena as product residency; VRAM APIs optional; sync-once on blocks; do not flip PRODUCT_MATMUL to silent VRAM. Streams are throughput hooks, not fair-admit rewrites. Report measured eligibility separately from policy optional-tier.</p>
+</section>
+
+<section id="usage">
+<h2>Usage examples</h2>
+<p><strong>Additional detail (evidence).</strong> Run <code>full_h2h.cmd</code> / <code>full-h2h</code> after boot paths are healthy (see <a href="#sidecar-full-h2h">full_h2h harness</a> for flags, lab mode, CORRECTNESS, and <code>data/h2h_full.md</code>). For API calls prefer epoch/arena entry points with <code>out=</code> buffers; enable the relief pipeline when held-resident graphs are in play.</p>
+<p>Paths assume <code>Livewire Tensor Liquid Surface</code> is on <code>sys.path</code> as that surface’s <code>livewire</code> package root.</p>
+<h2>Product oneshot and elementwise</h2>
+<pre><code class="language-python">import numpy as np
+from livewire.tensor_surface import t_mul, t_fma, t_matmul, t_matmul_f32
+
+a = np.arange(16, dtype=np.float64)
+b = np.arange(16, dtype=np.float64) * 0.5
+t_mul(a, b)
+t_fma(a, b, a)
+
+A = np.random.random((64, 64))
+B = np.random.random((64, 64))
+C = t_matmul(A, B)                 # product oneshot f64
+C32 = t_matmul_f32(A.astype(np.float32), B.astype(np.float32))  # opt-in
+</code></pre>
+<h2>Host Matrix Arena</h2>
+<pre><code class="language-python">from livewire.exclusive_tu import arena_arm, arena_load_block, t_matmul_arena, t_matmul_block
+
+arena_arm(256, 64, 256)
+arena_load_block({"A": A256, "B": B256})
+t_matmul_arena(m=256, n=64, k=256)
+t_matmul_block(m=256, n=64, k=256, fires=8, device="host")
+</code></pre>
+<h2>Optional VRAM tier</h2>
+<pre><code class="language-python">from livewire.exclusive_tu import (
+    arena_arm_vram, arena_load_block, t_matmul_vram_resident, t_matmul_block,
+    compiled_backend_probe, vram_stream_arm, t_matmul_pipeline_promote_fire,
+)
+
+print(compiled_backend_probe())
+arena_arm_vram(256, 64, 256)
+arena_load_block({"A": A256f32, "B": B256f32}, device="vram")
+t_matmul_vram_resident(m=256, n=64, k=256)          # sync=True default
+t_matmul_block(m=256, n=64, k=256, fires=8, device="vram")  # sync-once
+
+vram_stream_arm(2)
+t_matmul_pipeline_promote_fire([(A256f32, B256f32)] * 8, m=256, n=64, k=256)
+</code></pre>
+<h2>Attractor path (speed)</h2>
+<pre><code class="language-python">from livewire.exclusive_tu.vertical_fire import (
+    arm_vertical_stack, compile_attract, fire_tape, lean_fire, product_chain,
+)
+
+arm_vertical_stack()
+steps = [{"method": "t_matmul", "a": A, "b": B}]  # classify+bind once
+tape = compile_attract(steps)
+fire_tape(tape)
+lean_fire(steps)
+product_chain(steps)
+
+# Large + residency: method or witness binds t_matmul_large at compile
+from livewire.exclusive_tu import classify_matmul_size, t_matmul_large
+classify_matmul_size(256, 64, 256, residency=True)  # -> LARGE_RESIDENT
+</code></pre>
+<h2>Pathfinder path (debug / reflection)</h2>
+<pre><code class="language-python">from livewire.exclusive_tu.vertical_fire import chain_pathfind, NEURON_LAYER
+
+report = chain_pathfind(
+    [{"method": "t_matmul", "a": A, "b": B}],
+    collect_trail=True,
+)
+# report["pathfind"] is True; NEURON_LAYER holds hop footprints
+</code></pre>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Copy-paste recipes: multiply once, keep pages A, B, and C ready on the desk, optionally open the graphics notebook, record a fast-mode cassette of steps, or walk explain mode when you want footprints. After the shop boots cleanly, prefer the full head-to-head scoreboard run for proof.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Usage examples cover product oneshot/elementwise, host Matrix Arena, optional VRAM tier (sync-once blocks, streams), Attractor compile_attract/fire_tape/lean_fire/product_chain with size-law bind, and chain_pathfind reflection. Evidence path: full_h2h harness.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Examples are concrete evaluations of μ, arena μ^N, optional τ+σ, Attractor tape, and Pathfinder γ — same algebra as the mechanism sections.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+When writing samples or agent demos: use the snippets in this section; prefer <code>out=</code> buffers; enable relief pipeline only for held-resident graphs. For evidence after boot, run <code>full-h2h</code> / <code>launch_h2h</code>—do not invent a second harness.</p>
+</section>
+
+<section id="h2h">
+<h2>H2H profile</h2>
+<p><strong>Additional detail (campaign).</strong> The consolidated console profile also includes GPU-lane versus cuBLAS-class peak, AFFECTED BAND (one-shot versus held-resident), RESIDENT BUCKETS, the laned512 sub-band, and a post-suite CORRECTNESS dual-rail (TU vs NumPy fp32 on RNG payloads). Prefer <code>full-h2h</code> / <code>full_h2h.cmd</code> when claiming production readiness across CPU and GPU stories; use <code>--lab-mode</code> or any <code>--rescan*</code> for fullscreen lab evidence sessions (see <a href="#sidecar-full-h2h">full_h2h harness</a>).</p>
+<p>Latest captured profile: <code>livewire/exclusive_tu/data/h2h_full.md</code> — <code>FULL H2H — PRODUCTION TU vs NumPy/BLAS  —  2026-07-19 17:35:36  (full)</code>. proxy ref GF=879 (coolest-seen clock ref; clk&lt;0.9 =&gt; throttled row); laned512 capable=True. GPU-relief from that run’s cache header is retained in the markdown artifact.</p>
+<h2>Table law</h2>
+<ul>
+<li><strong>Speed rows</strong> — TU vs NumPy/BLAS (or GPU vs device peak / cuBLAS-class ref). Speedup or ratio &gt; 1.0 means the TU / our seat beat that opponent for the row.</li>
+<li><strong>Seat column</strong> — router choice on epoch matmul (<code>oneshot</code>, <code>pool</code>, <code>nrpack</code>, <code>blas</code>, <code>gpu</code>, …).</li>
+<li><strong>clk</strong> — proxy clock fraction; treat <code>clk &lt; 0.9</code> as thermally depressed (magnitude is a lower bound).</li>
+<li><strong>CORRECTNESS</strong> — dual-rail vs NumPy fp32; not a speedup table. Rollup must be all PASS for a green release claim.</li>
+</ul>
+<h2>Vectors (latest full-H2H)</h2>
+<div class="table-wrap"><table>
+<tr><th>op</th><th>N</th><th>numpy_ns</th><th>tu_ns</th><th>speedup</th><th>clk</th></tr>
+<tr><td>v_mul</td><td>1000</td><td>402</td><td>250</td><td>1.61x</td><td>0.96</td></tr>
+<tr><td>v_mul</td><td>10000</td><td>1156</td><td>1037</td><td>1.11x</td><td>1.00</td></tr>
+<tr><td>v_mul</td><td>100000</td><td>10416</td><td>10014</td><td>1.04x</td><td>1.00</td></tr>
+<tr><td>v_mul</td><td>1000000</td><td>91855</td><td>91919</td><td>1.00x</td><td>0.87</td></tr>
+<tr><td>v_add</td><td>100000</td><td>10247</td><td>9906</td><td>1.03x</td><td>0.66</td></tr>
+<tr><td>v_fma</td><td>100000</td><td>20786</td><td>10460</td><td>1.99x</td><td>0.99</td></tr>
+<tr><td>v_dot</td><td>100000</td><td>6161</td><td>5393</td><td>1.14x</td><td>0.86</td></tr>
+<tr><td>v_dot</td><td>1000000</td><td>61855</td><td>61308</td><td>1.01x</td><td>0.93</td></tr>
+</table></div>
+<h2>Matmul seats (latest full-H2H)</h2>
+<div class="table-wrap"><table>
+<tr><th>shape</th><th>seat</th><th>numpy_GF(pk/md)</th><th>tu_GF(pk/md)</th><th>spd(md)</th><th>clk</th><th>parity</th></tr>
+<tr><td>128^3</td><td>oneshot</td><td>91/76</td><td>90/90</td><td>1.18</td><td>0.92</td><td>0.0e+00</td></tr>
+<tr><td>256^3</td><td>pool</td><td>239/207</td><td>302/256</td><td>1.24</td><td>0.63</td><td>0.0e+00</td></tr>
+<tr><td>384^3</td><td>pool</td><td>495/430</td><td>667/493</td><td>1.15</td><td>0.69</td><td>0.0e+00</td></tr>
+<tr><td>1024x1024x256</td><td>nrpack</td><td>996/906</td><td>726/566</td><td>0.62</td><td>0.87</td><td>0.0e+00</td></tr>
+<tr><td>2048x2048x512</td><td>gpu</td><td>1175/1086</td><td>1010/962</td><td>0.89</td><td>0.75</td><td>1.6e-06</td></tr>
+<tr><td>3072x3072x256</td><td>gpu</td><td>1189/1126</td><td>639/611</td><td>0.54</td><td>0.67</td><td>0.0e+00</td></tr>
+<tr><td>768^3</td><td>blas</td><td>1084/931</td><td>1013/939</td><td>1.01</td><td>0.83</td><td>0.0e+00</td></tr>
+<tr><td>1024^3</td><td>gpu</td><td>1246/1184</td><td>1146/1133</td><td>0.96</td><td>0.99</td><td>2.0e-06</td></tr>
+<tr><td>2048^3</td><td>gpu</td><td>1142/1073</td><td>2213/2150</td><td>2.00</td><td>0.87</td><td>3.0e-06</td></tr>
+</table></div>
+<h2>GPU lane — own CUDA resident (latest)</h2>
+<p>device: 26 SM @ 2.21GHz -&gt; FP32 peak 14723 GF (OURS, no cupy); cuBLAS-class ref = 85%*peak = 12515 GF backend=tu_cuda_own  free_vram=7199MB  (resident: A/B/C live on-device, timed matmul only — no per-call host&lt;-&gt;device xfer)</p>
+<div class="table-wrap"><table>
+<tr><th>shape</th><th>our_GF</th><th>%peak</th><th>%cuBLAS-ref</th><th>note</th></tr>
+<tr><td>1024x1024x1024</td><td>6749</td><td>46%</td><td>54%</td><td>our CUDA kernel, resident</td></tr>
+<tr><td>2048x2048x2048</td><td>7746</td><td>53%</td><td>62%</td><td>our CUDA kernel, resident</td></tr>
+<tr><td>4096x4096x4096</td><td>6251</td><td>42%</td><td>50%</td><td>our CUDA kernel, resident</td></tr>
+</table></div>
+<h2>Affected band — 1024×1024×256 (latest)</h2>
+<div class="table-wrap"><table>
+<tr><th>shape</th><th>seat</th><th>GF</th><th>ms</th><th>vs_cpu_hot</th><th>verdict</th></tr>
+<tr><td>1024x1024x256</td><td>cpu_hot</td><td>570</td><td>0.94</td><td>1.00x</td><td></td></tr>
+<tr><td>1024x1024x256</td><td>gpu_xfer</td><td>417</td><td>1.29</td><td>0.73x</td><td>LOSS (transfer tax)</td></tr>
+<tr><td>1024x1024x256</td><td>nrpack</td><td>724</td><td>0.74</td><td>1.27x</td><td>WIN (epoch/hot-seat)</td></tr>
+</table></div>
+<p>Held-resident FFN chains (interiors stay in VRAM):</p>
+<div class="table-wrap"><table>
+<tr><th>L</th><th>ops</th><th>e2e_ms</th><th>res_ms</th><th>cpu_ms</th><th>e2e_x</th><th>res_x</th><th>parity</th><th>reestab</th></tr>
+<tr><td>2</td><td>4</td><td>2.39</td><td>0.64</td><td>3.82</td><td>1.60</td><td>5.99</td><td>1.6e-06</td><td>1</td></tr>
+<tr><td>4</td><td>8</td><td>2.83</td><td>1.33</td><td>8.27</td><td>2.92</td><td>6.22</td><td>1.7e-06</td><td>1</td></tr>
+<tr><td>6</td><td>12</td><td>8.89</td><td>1.91</td><td>13.56</td><td>1.53</td><td>7.10</td><td>1.6e-06</td><td>1</td></tr>
+</table></div>
+<h2>Resident buckets (latest)</h2>
+<div class="table-wrap"><table>
+<tr><th>bucket</th><th>classed</th><th>ops</th><th>parity</th><th>reestab</th><th>e2e_ms</th><th>cpu_ms</th><th>e2e_x</th><th>helps</th></tr>
+<tr><td>llm_ffn</td><td>llm_ffn</td><td>6</td><td>1.3e-06</td><td>1</td><td>1.89</td><td>6.35</td><td>3.36</td><td>True</td></tr>
+<tr><td>llm_stack</td><td>llm_stack</td><td>3</td><td>1.1e-06</td><td>1</td><td>3.43</td><td>3.16</td><td>0.92</td><td>True</td></tr>
+<tr><td>gfx_patch</td><td>gfx_patch</td><td>3</td><td>0.0e+00</td><td>1</td><td>1.88</td><td>1.73</td><td>0.92</td><td>True</td></tr>
+</table></div>
+<h2>Carved-out sub-band — laned512 (latest, seat graded dormant)</h2>
+<div class="table-wrap"><table>
+<tr><th>shape</th><th>seat</th><th>blas_GF(pk/md)</th><th>tu_GF(pk/md)</th><th>pk×</th><th>md×</th><th>clk</th><th>verdict</th></tr>
+<tr><td>4096x512x512</td><td>laned512</td><td>946/821</td><td>1152/1093</td><td>1.22</td><td>1.33</td><td>0.62</td><td>MAYBE (8/0/6)</td></tr>
+<tr><td>4096x768x768</td><td>laned512</td><td>937/888</td><td>1386/806</td><td>1.48</td><td>0.91</td><td>0.67</td><td>LOSS (3/2/9)</td></tr>
+<tr><td>6144x768x768</td><td>laned512</td><td>958/923</td><td>1318/882</td><td>1.37</td><td>0.96</td><td>0.83</td><td>LOSS (5/2/7)</td></tr>
+<tr><td>6144x512x512</td><td>laned512</td><td>953/920</td><td>1200/1153</td><td>1.26</td><td>1.25</td><td>0.88</td><td>MAYBE (9/0/5)</td></tr>
+<tr><td>4096x384x384</td><td>laned512</td><td>817/780</td><td>1064/675</td><td>1.30</td><td>0.87</td><td>0.74</td><td>MAYBE (6/0/8)</td></tr>
+<tr><td>5120x512x512</td><td>laned512</td><td>920/868</td><td>1242/935</td><td>1.35</td><td>1.08</td><td>0.88</td><td>MAYBE (7/0/7)</td></tr>
+</table></div>
+<h2>CORRECTNESS (latest)</h2>
+<p>rollup: PASS 14/14   FAIL 0   SKIP 0</p>
+<pre><code>[correctness:vector]    op             N  dtype      max_abs   max_rel   thresh  verdict
+                        v_fma      69366  float32    1.9e-06   6.2e-08    1e-04  PASS
+                        v_mul      69304  float32    0.0e+00   0.0e+00    1e-04  PASS
+                        v_dot      50439  float32    0.0e+00   0.0e+00    1e-04  PASS
+                        v_fma      32696  float32    1.9e-06   5.2e-08    1e-04  PASS
+[correctness:matmul]    shape          seat     dtype      max_abs   max_rel   thresh  verdict
+                        512x512x384    blas     float32    0.0e+00   0.0e+00    1e-04  PASS
+                        768x64x320     pool     float32    0.0e+00   0.0e+00    1e-04  PASS
+                        512x320x192    pool     float32    0.0e+00   0.0e+00    1e-04  PASS
+                        64x384x320     oneshot  float32    0.0e+00   0.0e+00    1e-04  PASS
+[correctness:laned512]  shape          seat     dtype      max_abs   max_rel   thresh  verdict
+                        3072x256x512   laned512 float32    6.9e-05   1.0e-06    1e-04  PASS
+                        5120x256x256   laned512 float32    0.0e+00   0.0e+00    1e-04  PASS
+                        6144x768x384   laned512 float32    0.0e+00   0.0e+00    1e-04  PASS
+[correctness:gpu]       shape          path     dtype      max_abs   max_rel   thresh  verdict
+                        512x512x512    resident float32    9.9e-05   8.9e-07    1e-04  PASS
+                        512x512x512    resident float32    9.1e-06   8.7e-07    1e-04  PASS
+                        512x512x512    resident float32    6.9e-05   8.1e-07    1e-04  PASS</code></pre>
+<p>proxy end clock fraction: 0.95  (rows with clk&lt;0.9 ran throttled =&gt; lower bounds).</p>
+<p>Historical dense 46×9 <code>TENSOR_CLUSTER_H2H</code> contender grid is superseded for day-to-day claims by this consolidated profile; keep archival copies under documentation backups if needed.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The big scoreboard: row races, table-times-table races with a “which chair did we sit in?” label, a graphics-lane race, a hard “shipping tax” band, stay-on-desk packs, a sleeping special lane that is measured but not woken by default, and a “did the answers match?” check that must all pass. A speed number over 1 means we beat the opponent on that row.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Consolidated full_h2h profile (h2h_full.md): table law, vectors, matmul seats, GPU lane vs cuBLAS-class peak, affected band one-shot vs held-resident, resident buckets, carved laned512 (dormant), CORRECTNESS dual-rail PASS rollup, thermals. Prefer full-h2h / lab-mode for production claims.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+H2H is empirical argmin latency among correctness-equivalent contenders; CORRECTNESS is a separate dual-rail constraint (max_rel &lt; thresh) not a speedup functional.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Evidence claims must cite the latest <code>livewire/exclusive_tu/data/h2h_full.md</code>. Require CORRECTNESS PASS for release readiness. Speedup&gt;1 beats the named opponent; do not skip rows or treat dormant laned512 as live-routed without opt-in.</p>
+</section>
+
+<section id="philosophy">
+<h2>Philosophy — Attractor vs Pathfinder</h2>
+<h2>Attractor pattern (speed)</h2>
+<p>Pull tensor-matching atoms into a together program; submit immediately; stay in RAM; zero-lookup relative to grid search. Matmul defaults to oneshot single fire.</p>
+<h2>Pathfinder pattern (debug, reflection, interoception)</h2>
+<p>Traverse the opstring; plot jumps; assemble with a neuron trail for reconstructibility.</p>
+<h2>Distinction</h2>
+<p>Same Hilbert routing substrate; different pipeline purpose. Product bind is Attractor; Pathfinder is explicit. Optional VRAM is a caller-chosen chart, not a second attractor bias.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Fast mode: pull the matching tools, put them together, run now. Explain mode: walk the instruction and leave footprints so you can retell it. Same shop map underneath; different jobs. The graphics notebook is a notebook you choose, not a second personality for fast mode.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Attractor = pull→coalesce→immediate fire (oneshot matmul default). Pathfinder = traverse→NEURON_LAYER trail→reflection. Product bind is Attractor; Pathfinder is explicit. Optional VRAM is caller-chosen chart, not a second attractor bias.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Same H_T; Attractor contraction A vs recorded path γ; chart choice for VRAM is independent of attractor bias.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Default product bind = Attractor. Enable Pathfinder only for debug/reflection orders. Do not invent a second attractor bias for VRAM; VRAM is a chart choice, not a philosophy fork.</p>
+</section>
+
+<section id="grid-symmetry">
+<h2>Grid symmetry — asymmetric TU owns VPU</h2>
+<p>ALU and FPU document <strong>pairwise dual embedding</strong>. Vector extends the grid by owning nested FPU and nested ALU. Tensor extends further by <strong>owning a nested VPU bind</strong> without requiring Vector/ALU/FPU to embed a TU. Claim name: <code>asymmetric_tu_owns_vpu</code>.</p>
+<div class="table-wrap"><table>
+<tr><th>Surface</th><th>Embeds / binds</th><th>Must be embedded by peers?</th></tr>
+<tr><td>Arithmetic (ALU)</td><td>exclusive FPU clone</td><td>Embedded by FPU as float_bit_alu</td></tr>
+<tr><td>Floating (FPU)</td><td>float_bit_alu clone</td><td>Embedded by ALU as exclusive_fpu</td></tr>
+<tr><td>Vector (VPU)</td><td>nested_fpu + nested_alu</td><td>No — peers need not embed VPU</td></tr>
+<tr><td>Tensor (TU)</td><td>nested_vpu (→ FPU+ALU)</td><td><strong>No</strong> — peers need not embed TU</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The bit shop and the decimal shop are twins that keep a copy of each other inside. The row shop keeps decimal and bit helpers inside. The table shop keeps a row helper inside, but nobody else has to keep a table twin. That one-way nesting is the asymmetry—like nesting dolls that only go one direction.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Claim asymmetric_tu_owns_vpu: TU binds nested_vpu (→ FPU+ALU). VPU owns nested clones. ALU↔FPU pairwise dual embed. Peers need not embed TU. Checklist table records embeds vs peer obligations.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+ι_V : H_V ↪ H_T required for TU stacks; no peer obligation ι_T : H_T ↪ H_V (contrast ALU↔FPU dual pair).</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Preserve <code>asymmetric_tu_owns_vpu</code>: TU may bind nested VPU; peers must not be forced to embed TU. Do not “symmetrize” the grid by adding reverse embeddings.</p>
+</section>
+
+<section id="memory-lease-gateway">
+<h2>Memory lease gateway</h2>
+
+<h2>What the gateway is</h2>
+<p>Same law as ALU/FPU/VPU: region/Memory leases are attach and metadata channels for search and corpus work. They are not the Tensor hot operand bus.</p>
+<h2>How it relates to fire</h2>
+<p>Tensor fire uses process-local slabs, Matrix Arena charts, and optionally VRAM panels. A lease may describe where a corpus lives; it does not carry GEMM panels into <code>t_matmul</code>.</p>
+<h2>Dual role: hot vs idle</h2>
+<p>Hot: RAM/device chart reads. Idle/optimize: disk refresh of corpora (Memory Surface / neuro-grep), not TU kernel fire.</p>
+<h2>Surface-specific note</h2>
+<p>Production evidence is the consolidated <code>full_h2h</code> profile (<code>livewire/exclusive_tu/data/h2h_full.md</code>), not historical SHM-class bounce as a poured winner. Router seats (CPU pool/nrpack/blas, optional GPU / held-resident rescue, dormant <code>laned512</code>) are selected per shape and thermal hypothesis; VRAM/GPU is never the Dry oneshot CPU default. Release claims also require the CORRECTNESS dual-rail (TU vs NumPy fp32) to pass.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+A library card tells you which shelf holds a book. It is not the book you multiply with. Table multiplies use the notebooks already open in this program (or the optional graphics notebook).</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Same law as ALU/FPU/VPU: region/Memory leases are attach and metadata channels for search and corpus work. They are not the Tensor hot operand bus. Hot path: InRam slabs, Matrix Arena, optional VRAM. SHMHist remains an H2H contender only.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+A lease is a descriptor morphism into a region index; evaluation of μ requires a chart with concrete matrices, not the descriptor alone. Chart choice (host / arena / device) is independent of lease attach.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Leases are metadata/attach only. Never route GEMM operands through Memory leases or SHM. Hot fire = InRam/arena/(optional)VRAM. Dry oneshot remains CPU-default.</p>
+</section>
+
+<section id="math-deep">
+<h2>Mathematical deep dive</h2>
+
+<h3>1. GEMM as bilinear evaluation</h3>
+<p>For A ∈ ℔^{m×k}, B ∈ ℔^{k×n}, the product C = AB ∈ ℔^{m×n} is defined entrywise by
+C_{ij} = ∑_{p=1}^{k} A_{ip} B_{pj}. Equivalently, if a_i^⊤ denotes the i-th row of A and b_j the j-th column of B, then C_{ij} = ⟨a_i, b_j⟩. Product path evaluates μ(A,B)=AB as one host kernel (oneshot). Arena residency fixes A,B in a chart and repeats μ for N fires without reloading (block). Complexity class remains Θ(mnk) arithmetic; residency changes constant factors (load tax amortization), not asymptotic order. Tiled schedules factor μ into panel morphisms μ = ⊕_panels μ_p; that factorization is a mechanism path, not the attractor default.</p>
+<h3>2. Elementwise as pointwise algebra on charts</h3>
+<p>For lanes x,y ∈ ℔^L, mul/add/FMA are pointwise operations (x⊙y, x+y, x⊙y+z). On Tensor these are pushed through ι_V : H_V ↪ H_T into nested FPU atoms so the stack remains a single processing unit in H_T. Batch/prestacked mul is the same pointwise algebra on ℔^{N×L} rather than N serial chart switches.</p>
+<h3>3. Synchronization as an order morphism</h3>
+<p>CUDA/Torch enqueue is asynchronous with respect to the host clock. A synchronize call σ is a morphism that forces completion of prior enqueued ops before subsequent host-visible reads. Sync-every-fire is σ∘μ each time; sync-once on a block is σ∘μ^N. Numerics of μ are unchanged by σ when σ precedes read; σ only restores a total order on the host-observed timeline. Pipeline promote‖fire overlaps a load morphism λ with μ on distinct streams; final σ still precedes any host-visible completion claim.</p>
+<h3>4. Fair and block ratios</h3>
+<p>Let T_cpu be median latency of CPU f32 oneshot oracle and T_vram of VRAM resident f32 fire at the same shape. Fair speedup ρ_fair = T_cpu / T_vram. Block speedup ρ_block = T_host_block8 / T_vram_block8. Eligibility cut is both ≥ 2. Optional-tier policy may label VRAM available without asserting these inequalities. Transfer-each paths measure λ∘μ∘σ per fire and must not be folded into ρ_fair.</p>
+<h3>5. Hilbert routing (invariant)</h3>
+<p>Routing lives in H_T independently of whether μ runs on host or device charts. Attractor contractions A_T and Pathfinder paths γ ⊂ H_T are properties of the neuron lattice, not of CuPy/NumPy backend choice. Completeness of the activation norm makes H_T Hilbert in the strict sense; JUMP stamps are coordinate lookups in that geometry. Hilbert / Neurocompiler / neurons remain holy invariants.</p>
+<h3>6. Asymmetric nest as embedding, not dual pair</h3>
+<p>ι_V : H_V ↪ H_T is required for TU-local stacks. There is no peer obligation ι_T : H_T ↪ H_V on Vector, nor ι_T into ALU/FPU. This is the mathematical content of <code>asymmetric_tu_owns_vpu</code>, contrasting the ALU↔FPU pairwise dual embeddings.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Multiplying two tables means each answer cell is a sum of many little multiplies along a shared edge—like filling one square of a times grid from a whole shared row and column. Doing that once is a single press. Keeping the tables on the desk and multiplying again is the reserved-desk idea. Waiting for the graphics notebook once after a whole batch is “wait once at the end.”</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Product GEMM is one host bilinear evaluation; arena/block amortize load; VRAM changes chart + sync policy; Hilbert routing is orthogonal to backend. Fair/block ratios are measured medians with an explicit 2× cut; optional-tier does not rewrite those inequalities.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Formal objects: H_T, embeddings ι_V : H_V ↪ H_T, bilinear μ, chart transport τ, order morphism σ, admit ratios ρ_fair = T_cpu/T_vram and ρ_block = T_host8/T_vram8. Product default is μ on the host chart; τ is opt-in.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Keep μ (bilinear GEMM), ι_V (nested VPU), σ (sync order), and admit ratios consistent with prose above. Backend choice (host/device) must not rewrite Attractor/Hilbert law. If a change would alter μ or admit cuts, STOP and ASK.</p>
+</section>
+
+<section id="savings">
+<h2>Estimated savings scale</h2>
+<p>Order-of-magnitude classes from the latest consolidated full-H2H (<code>data/h2h_full.md</code>, full run). Speedup &gt; 1 means TU beat NumPy/BLAS on that row; GPU-lane % is vs device FP32 peak / cuBLAS-class ref.</p>
+<div class="table-wrap"><table>
+<tr><th>Class</th><th>Latest signal</th><th>Detail</th></tr>
+<tr><td>Vector v_mul 1k</td><td>1.61×</td><td>tu 250 ns vs numpy 402 ns</td></tr>
+<tr><td>Vector v_fma 100k</td><td>1.99×</td><td>tu 10460 ns vs numpy 20786 ns</td></tr>
+<tr><td>Matmul 128³ oneshot</td><td>1.18× md</td><td>seat oneshot; parity 0</td></tr>
+<tr><td>Matmul 256³ pool</td><td>1.24× md</td><td>seat pool</td></tr>
+<tr><td>Matmul 2048³ gpu</td><td>2.00× md</td><td>seat gpu; end-to-end with transfer policy</td></tr>
+<tr><td>GPU lane 2048³ resident</td><td>~7746 GF (53% peak)</td><td>own CUDA; cuBLAS-class ref ~62%</td></tr>
+<tr><td>Affected band one-shot gpu_xfer</td><td>0.73× vs cpu_hot</td><td>LOSS (transfer tax)</td></tr>
+<tr><td>Affected band epoch/hot-seat</td><td>1.27× vs cpu_hot</td><td>nrpack WIN on this capture</td></tr>
+<tr><td>Held-resident FFN L=4</td><td>e2e_x 2.92 / res_x 6.22</td><td>interiors stay in VRAM</td></tr>
+<tr><td>Resident bucket llm_ffn</td><td>e2e_x 3.36</td><td>helps=True</td></tr>
+<tr><td>laned512 carved sub-band</td><td>MAYBE/LOSS mix</td><td>seat ships DORMANT; graded direct vs BLAS</td></tr>
+<tr><td>CORRECTNESS</td><td>PASS 14/14</td><td>dual-rail TU vs NumPy fp32; thresh 1e-4</td></tr>
+<tr><td>GPU relief hypothesis (cached)</td><td>armed; min_intensity≈341</td><td>from thermal_profile.json / H2H header</td></tr>
+</table></div>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+These rows are rough “how much faster or slower” notes from the latest full scoreboard: some row races and table races beat the school-book opponent, the stay-on-graphics lane can use a big share of the card’s power, one-shot shipping can lose, stay-on-desk chains can win big, and the “answers match” check must be all pass.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Estimated savings scale restates latest h2h_full.md classes: vector/matmul speedups, GPU-lane %peak, affected-band LOSS/WIN, held-resident and bucket e2e_x, dormant laned512 mix, CORRECTNESS 14/14, cached GPU-relief hypothesis.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Savings table is a finite sample of empirical ratios ρ = T_opp/T_tu (or device %peak); not a proof of asymptotic complexity change.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Quote savings only from the latest full-H2H capture. Do not invent speedups. CORRECTNESS FAIL voids readiness claims even if speed rows look good.</p>
+</section>
+
+<section id="campaign-delta">
+<h2>Campaign delta — kept Tensor Unit changes</h2>
+<p>This section expands the documentation with Tensor Unit changes that remained after the GPU, thermal, and rescue campaign. Reversed or abandoned items are omitted from this coverage.</p>
+<ul>
+<li><strong>Thermal management</strong> — per-host learned cooldown map; bounded plateau cool; cool-on-repeat for the low transfer band.</li>
+<li><strong>Adaptive response</strong> — GPU-relief hypothesis (armed / min intensity / hot scale); EMA throttle depth; hysteretic hot-mode.</li>
+<li><strong>Routing</strong> — seats including <code>gpu</code>, <code>gpu_hot</code>, and opt-in dormant <code>laned512</code>; transfer-versus-compute cost model; size-law residency; Harford ternary verdicts from H2H scans and the GPU governor feed which routes are armed or blocked (see <a href="#routing-seats">Routing and seats</a>).</li>
+<li><strong>Memory rescue</strong> — <code>ResidentPipeline</code>, resident buckets, <code>HotBandSeat</code> for <code>1024×1024×256</code>.</li>
+<li><strong>Sidecar processes</strong> — Rust <code>tu_gemm</code>, <code>full_h2h</code> harness, thermal/GPU scans, Experimental promote path.</li>
+</ul>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This list is what stayed after the big improvement campaign: cooling that matches this computer, graphics help when the main computer is overheating, named chairs for different jobs, a stay-on-desk rescue for hard graphs, and sidecar helper programs that do the heavy math.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Campaign delta kept: thermal management, adaptive GPU relief, routing seats (incl. dormant laned512), memory rescue (ResidentPipeline/buckets/HotBandSeat), sidecars (tu_gemm, full_h2h, scans). Reversed items omitted.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Delta is an additive atlas of policies over the same μ/H_T substrate — interventions and seats, not a new bilinear definition.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Only the kept campaign items listed here are in-scope for docs/code sync (thermal, relief, seats, rescue, sidecars). Do not reintroduce reversed campaign work without a new order.</p>
+</section>
+
+<section id="thermal-management">
+<h2>Thermal management</h2>
+<p>The TU takes the thermal shape of the host it runs on. Cooldown is an intervention, not a default tax. On first run (or when the host profile is missing), an empirical scan cools then heats each H2H band; a Harford verdict marks whether the cold result is materially better. That boolean map is cached in <code>livewire/exclusive_tu/data/thermal_profile.json</code> and reused on later runs (<code>--rescan</code> forces relearn).</p>
+<p><strong>Harford role here.</strong> The scan does not invent a continuous “coolness score.” It builds pairwise cold/hot speedup ratios, buckets them T/M/F with a dead-band, then collapses to WIN / MAYBE / LOSS (see the algorithm under <a href="#routing-seats">Routing and seats</a> and the call detail under <a href="#sidecar-thermal-profile">thermal_profile</a>). Only a Harford <strong>WIN</strong> sets <code>needs_cooldown=True</code> for that band. MAYBE and LOSS leave the band unflagged so steady-state runs are not taxed. Live epoch matmul never re-runs the ternary calculator on each call; it only consumes the cached boolean map (and cool-on-repeat policy for the low band).</p>
+<p><code>thermal_profile.plateau_cool</code> idles only while extra rest still buys clock: a short floor sleep, a poll count, and a hard time cap. It does not chase an absolute clock gate that may be unreachable under end-of-run saturation.</p>
+<p><strong>Cool-on-repeat (low band).</strong> When a host flags <code>mm:1024x1024x256</code> as <code>needs_cooldown</code>, <code>full_h2h.measure_band</code> stamps and measures on the first visit; a repeated measure of that same band may plateau-cool. Other bands keep prior THERMAL behavior. This removes the first-pass cooling hang without dropping slam protection.</p>
+<p>Rows carry a proxy clock fraction. Treat <code>clk &lt; 0.9</code> as thermally depressed: magnitude is a lower bound, not a cold peak claim.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The machine learns which race lanes get hotter and slower, like learning which playground slides need a water break. Only a clear “cold was better” win turns on cooldown for that lane. Other lanes are not taxed. A special rule avoids waiting forever on the first visit to the sticky low lane. Rows with a tired clock are “at least this fast” scores, not peak claims.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Per-host thermal_profile.json from cool-vs-hot scans; Harford WIN ⇒ needs_cooldown; MAYBE/LOSS unflagged; plateau_cool bounded; cool-on-repeat for mm:1024x1024x256; clk&lt;0.9 ⇒ thermally depressed lower bound. Epoch consumes the cached map; does not re-run ternary per call.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Cooldown is a discrete policy bit from ternary collapse of cold/hot ratios; not a continuous coolness functional on H_T.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Thermal policy: read/write <code>data/thermal_profile.json</code> via the harness; only Harford WIN sets <code>needs_cooldown</code>. Do not add per-epoch ternary regrades. Preserve cool-on-repeat for the low band; treat clk&lt;0.9 as lower-bound magnitude.</p>
+</section>
+
+<section id="adaptive-gpu-relief">
+<h2>Adaptive response — GPU relief</h2>
+<p>When the CPU is throttled, an idle GPU can take over compute-competitive shapes. The takeover rule is learned, not assumed.</p>
+<p><code>full_h2h.ensure_gpu_profile</code> loads a cached hypothesis or runs a scan: heat the CPU until genuinely throttled, then compare a cool GPU-transient GEMM against the hot CPU seat across a transfer-to-compute intensity ladder. Harford WIN on a probe arms relief and sets <code>min_intensity</code> (flop/byte) plus a <code>hot_scale</code> reference. Use <code>--rescan-gpu</code> to relearn.</p>
+<p><strong>Harford role here.</strong> Each intensity probe is graded WIN / MAYBE / LOSS the same way as the thermal bands. Relief is <strong>armed</strong> only when at least one probe is a Harford WIN; <code>min_intensity</code> is the lowest winning arithmetic intensity on that ladder. MAYBE and LOSS probes do not arm the hypothesis and do not lower the floor. After the scan, production routing follows the cached hypothesis (armed? + min intensity + hot scale) with EMA throttle depth and hysteretic hot-mode — it does not re-score ternary T/M/F on every GEMM.</p>
+<p>Live throttle depth is EMA-smoothed. Hot-mode is hysteretic so the router does not chatter at the threshold. <code>_gpu_healthy()</code> is the last gate: a thermally unsafe GPU blocks the flip (the governor itself also uses a Harford/ternary fold over thermal samples — see <a href="#sidecar-gpu-governor">gpu_governor</a>). When the CPU is cool, routing stays on the baseline CPU seats.</p>
+<p>Relief does not invent free wins on transfer-bound one-shots. Intensity below the learned floor stays off transient GPU unless a resident or hot-seat path removes the transfer tax.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+When the main computer is overheating and slowing down, a learned rule may hand math-friendly jobs to an idle graphics helper. The rule remembers a minimum “worth it” level and does not flip-flop at the edge. A sick-hot graphics card still blocks the handoff. Jobs that pay a big shipping tax every time do not magically win.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+ensure_gpu_profile / --rescan-gpu: Harford WIN on intensity probes arms relief with min_intensity and hot_scale; EMA throttle depth + hysteretic hot-mode; _gpu_healthy last gate; cool CPU stays on baseline CPU seats; below floor stays off transient GPU unless residency removes transfer tax.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Relief hypothesis is a cached predicate on intensity × throttle depth; ternary probes arm it — production follows the cache, not per-GEMM regrade.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Relief path: follow cached armed/min_intensity/hot_scale; keep EMA + hysteresis + <code>_gpu_healthy</code>. Do not claim free wins on transfer-bound one-shots below the intensity floor. Rescan only with <code>--rescan-gpu</code> / ordered evidence runs.</p>
+</section>
+
+<section id="routing-seats">
+<h2>Routing and seats</h2>
+<p>Epoch matmul enters through <code>tile_grid_memory.t_matmul_grid_epoch</code>. The router labels the seat used for evidence and for failover. GPU is on by default; the CPU remains the seat when it is faster.</p>
+<ul>
+<li><code>oneshot</code> — tiny product GEMM, minimal overhead.</li>
+<li><code>pool</code> — pooled native GEMM for small/mid squares.</li>
+<li><code>nrpack</code> — native packed kernel (CPU workhorse for many mid shapes).</li>
+<li><code>blas</code> — host BLAS path where it still wins fair/cool large squares.</li>
+<li><code>laned512</code> — AVX-512 tall short-K carved sub-band; capable hosts record support at boot, but the seat ships <strong>DORMANT</strong> (<code>_ENABLE_LANED512=False</code>) unless an operator opts in with <code>configure_routing(enable_laned512=True)</code>.</li>
+<li><code>gpu</code> — own CUDA kernel with cost-model-approved transfer.</li>
+<li><code>gpu_hot</code> — HotBandSeat path for exact <code>(m,n,k)=(1024,1024,256)</code> when armed.</li>
+</ul>
+<p>Before a transient GPU call, the router compares estimated transfer cost against compute advantage with a win margin. Pure device peak is queried via <code>tu_gemm.cuda_device_devices</code> (Driver API) — not cupy, not torch.</p>
+<p><strong>Harford-based routing (what production actually follows).</strong> Harford ternary is the shared decision language for evidence that changes policy. Scans and the GPU governor produce WIN / MAYBE / LOSS; the runtime then follows <em>cached or live boolean/hypothesis gates</em> derived from those verdicts — it does not re-run the full H2H table on every call:</p>
+<ul>
+<li><strong>CPU thermal bands</strong> — Harford WIN on cool-vs-hot ⇒ <code>needs_cooldown</code> for that band (measurement intervention in <code>full_h2h</code>). Epoch itself does not cool; the harness does when the map says so.</li>
+<li><strong>GPU relief</strong> — Harford WIN on intensity probes ⇒ relief armed + <code>min_intensity</code> / <code>hot_scale</code>; router follows that hypothesis under hot-seating + hysteresis + <code>_gpu_healthy()</code>.</li>
+<li><strong>GPU governor</strong> — thermal samples folded through Harford/ternary ⇒ healthy or not; unhealthy blocks GPU seats and falls through to CPU.</li>
+<li><strong>Shape / cost seats (CPU)</strong> — <code>_route(m,n,k)</code> still chooses oneshot / pool / nrpack / blas / (opt-in) laned512 from size and K-depth boxes plus cost-model GPU checks. Those boxes were chosen from H2H evidence, but the live router does <em>not</em> consult per-shape WIN/MAYBE/LOSS on each call.</li>
+<li><strong>laned512 specifically</strong> — H2H <code>section_subband</code> measures <code>pool_gemm_laned512_f32</code> <em>directly</em> against NumPy/BLAS (not through the dormant epoch path) and prints Harford WIN/MAYBE/LOSS per shape. Production does not auto-enable the seat from those rows: default stays on the BLAS bridge; opt-in enables the whole evidence-bounded shape box, without a live “only if ≥ MAYBE” filter.</li>
+</ul>
+<p><strong>Harford ternary algorithm (shared).</strong> Wherever the harness or governor says “Harford grade,” the steps are the same shape:</p>
+<ol>
+<li><strong>Collect ratios</strong> — for each sample pair, form a ratio that means “did side A beat side B?” (examples: cold speedup / hot speedup for thermal bands; BLAS median time / laned512 sample time for the carved sub-band; GPU-vs-hot-CPU timing ratios for relief probes).</li>
+<li><strong>Dead-band bucket</strong> — <code>thermal_profile.verdict_counts(ratios, dead=0.06)</code> (or an equivalent local dead-band): ratio &gt; <code>1+dead</code> → T (true win), ratio &lt; <code>1-dead</code> → F (false / loss), else → M (maybe / noise).</li>
+<li><strong>Collapse</strong> — <code>verdict_name(T,M,F,ta)</code> asks native <code>ternary_alu.verdict(T,M,F)</code> when present (maps to WIN / MAYBE / LOSS), else a majority fallback: WIN if <code>T &gt; F</code> and <code>T ≥ M</code>; LOSS if <code>F &gt; T</code>; else MAYBE.</li>
+<li><strong>Policy bind</strong> — only the policy that owns that scan decides what WIN means (cooldown flag, relief arm, governor healthy/unhealthy). Printing WIN in an H2H table is evidence; it becomes routing only when that policy writes a cache field or live gate the router already reads.</li>
+</ol>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Every multiply picks a chair: a tiny quick chair, a pool chair, a packed-native chair, a school-book chair, a sleeping special lane you can wake on purpose, a graphics chair, or a hot special-band chair. Win / maybe / loss grades from practice scans fill a cheat sheet the router already reads; it does not rebuild the whole scoreboard on every single multiply.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+t_matmul_grid_epoch seats: oneshot/pool/nrpack/blas/laned512(dormant)/gpu/gpu_hot. Cost model before transient GPU. Harford-based routing via cached thermal/relief/governor gates; shape boxes from H2H evidence; laned512 measured directly in H2H but ships dormant unless configure_routing opts in. Shared ternary algorithm: ratios → dead-band T/M/F → WIN/MAYBE/LOSS → policy bind.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Routing is a discrete seat selection morphism on (m,n,k, thermal/relief state); ternary collapse is the evidence language binding policy bits.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Router ownership is <code>tile_grid_memory.t_matmul_grid_epoch</code> / <code>_route</code>. Seat labels are evidence vocabulary. laned512 stays dormant unless <code>configure_routing(enable_laned512=True)</code>. Harford WIN/MAYBE/LOSS bind through caches/governor—do not rebuild full H2H on every GEMM.</p>
+</section>
+
+<section id="rescue-pipeline">
+<h2>Memory rescue, buckets, and HotBandSeat</h2>
+<p><strong>Why 1024×1024×256 hurts one-shot.</strong> Intensity is roughly 85 flop/byte — often below a learned relief floor near 110 on this host class. A one-shot API that must download C stays transfer-bound. Held-resident FFN-style chains (interiors stay in VRAM) show the real rescue.</p>
+<p><code>matrix_arena_vram.ResidentPipeline</code> holds weights/activations on a boot-time GPU slab and reestablishes mappings if the device map is lost. Toggle with <code>configure_routing(enable_relief_pipeline=...)</code> (reversible).</p>
+<p><code>resident_buckets.py</code> classifies common graphs — <code>llm_ffn</code>, <code>llm_stack</code>, <code>gfx_patch</code>, plus <code>generic</code> — and applies held-resident execution when it helps. H2H prints a RESIDENT BUCKETS section with parity and reestablish counts.</p>
+<p><strong>HotBandSeat.</strong> Boot arms a host-faulted C plus device A/B (B sticky) for <code>1024×1024×256</code> when GPU and pipeline are on. <code>grid_memory_start</code> reports <code>hot_band</code> meta; epoch can route <code>gpu_hot</code>. Failover returns to nrpack. One-shot <code>gpu_hot</code> may only tie a hot CPU while the API still returns host C; chain and bucket paths carry the multi× wins.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The hard band pays a shipping tax if every answer must be carried back downstairs. Keeping the ingredients upstairs on the graphics desk for a chain of multiplies is the rescue. Named buckets are common recipe packs; the hot special seat arms the sticky size when graphics and the stay-upstairs pipeline are on.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+ResidentPipeline holds boot GPU slabs and reestablishes maps; resident_buckets classifies llm_ffn/llm_stack/gfx_patch/generic; HotBandSeat for (1024,1024,256) with gpu_hot failover to nrpack. One-shot may LOSS while held-resident shows multi× — expected when C returns to host.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Rescue is residency (chart stay) removing repeated λ transfers; μ unchanged; intensity below relief floor explains one-shot LOSS.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+For transfer-bound graphs, prefer ResidentPipeline / buckets / HotBandSeat over judging one-shot gpu_xfer alone. Toggle with <code>enable_relief_pipeline</code>. Failover from gpu_hot returns to nrpack—do not delete that path casually.</p>
+</section>
+
+<section id=sidecar-processes>
+<h2>Sidecar processes</h2>
+<p>The TU keeps a thin Python ownership surface and pushes heavy math and evidence work into sidecars that are not cupy/torch and must not smuggle control tax back into the hot path. Each subsection below states what the code actually does, call by call.</p>
+
+<h3 id=sidecar-tu-gemm>tu_gemm (Rust / native calculator)</h3>
+<p><strong>Where:</strong> installed package <code>tu_gemm</code> (built from <code>exclusive_tu/compiled_gemm/native</code>); imported by the TU as <code>import tu_gemm</code>. It does <em>not</em> choose seats or thermal policy.</p>
+<p><strong>What the code does:</strong></p>
+<ul>
+<li><code>pool_init</code> / <code>pool_shutdown</code> / <code>pool_workers</code> — arm or tear down a fixed worker pool used by pooled GEMM entry points.</li>
+<li><code>pool_gemm_f32</code>, <code>pool_gemm_nrpack_f32</code>, <code>pool_gemm_laned512_f32</code> — run f32 GEMM on host with the named kernel (generic pool, nrpack panel pack, or AVX-512 tall short-K laned512). These are the CPU FLOPs behind many router seats.</li>
+<li><code>sgemm_host_f32</code>, <code>tu_matmul</code>, <code>tu_matmul_into</code>, <code>gemm_walk_f32</code> — additional host GEMM / walk entry points used by benches and some paths.</li>
+<li><code>v_mul</code>, <code>v_add</code>, <code>v_fma</code>, <code>v_dot</code> — elementwise / reduction vector kernels used by the H2H vector section and nested VPU-facing fast paths.</li>
+<li><code>has_avx512</code>, <code>probe_native</code> — capability probes the surface reads at boot (for example whether laned512 is eligible).</li>
+<li><code>cuda_available</code>, <code>cuda_boot</code>, <code>cuda_status</code>, <code>cuda_device_props</code> — Driver-API style device bring-up and property query (SM count, clocks, peak math) without cupy/torch.</li>
+<li><code>cuda_upload</code>, <code>cuda_download</code>, <code>cuda_store</code>, <code>cuda_matmul</code> — move host buffers to device scratch / weights and run the own CUDA SGEMM; download results when a host return is required.</li>
+<li><code>cuda_mark_weights</code>, <code>cuda_reset_scratch</code>, <code>cuda_reset_all</code> — residency helpers: mark long-lived weights, clear scratch, or hard-reset device maps (used when reestablish paths must recover after map loss).</li>
+<li><code>cuda_tape_begin</code>, <code>cuda_tape_matmul</code>, <code>cuda_tape_replay</code> — optional tape record/replay of device matmuls for held-resident chains.</li>
+</ul>
+<p><strong>Contract with the TU:</strong> the router in <code>tile_grid_memory</code> decides <em>whether</em> to call these; <code>tu_gemm</code> only executes the chosen math.</p>
+
+<h3 id=sidecar-thermal-profile>thermal_profile (cache + plateau cool + verdicts)</h3>
+<p><strong>Where:</strong> <code>livewire/exclusive_tu/thermal_profile.py</code> with on-disk cache <code>livewire/exclusive_tu/data/thermal_profile.json</code>.</p>
+<p><strong>What the code does:</strong></p>
+<ul>
+<li><code>host_signature()</code> — builds a stable host key from CPU string + logical core count so profiles do not leak across machines.</li>
+<li><code>fresh()</code> — returns an empty profile dict: <code>{host, bands:{}, gpu:None, created}</code>.</li>
+<li><code>load(path)</code> / <code>save(profile)</code> — JSON read/write of that profile; <code>load</code> returns <code>None</code> if missing/corrupt.</li>
+<li><code>plateau_cool(proxy_fn, cap, polls, floor, log, tag)</code> — sleeps <code>floor</code> seconds, samples <code>proxy_fn()</code> for clock fraction, then loops up to <code>polls</code> times or until <code>cap</code> seconds elapse, sleeping ~2s between polls; stops early after two polls with no clock gain. Optional <code>log</code> prints live <code>[cooling …]</code> lines. Returns best clock seen. Deliberately does <em>not</em> chase an absolute cold gate.</li>
+<li><code>verdict_counts(ratios, dead)</code> — maps each cold/hot speedup ratio into ternary buckets T/M/F using dead-band <code>dead</code> (default 0.06).</li>
+<li><code>verdict_name(T,M,F,ta)</code> — WIN/MAYBE/LOSS via <code>ternary_alu.verdict</code> when present, else a local majority fallback.</li>
+</ul>
+<p><strong>Harford algorithm (same as <a href="#routing-seats">Routing and seats</a>).</strong> <code>verdict_counts</code> applies dead-band <code>dead</code> (default 0.06): ratio &gt; <code>1+dead</code> → T, ratio &lt; <code>1-dead</code> → F, else M. <code>verdict_name</code> collapses (T,M,F) through <code>ternary_alu.verdict</code> when available (1→WIN, 0→MAYBE, −1→LOSS), otherwise WIN if <code>T &gt; F</code> and <code>T ≥ M</code>, LOSS if <code>F &gt; T</code>, else MAYBE. Callers bind WIN to a policy bit (cooldown, relief arm, governor health); the function itself only names the ternary outcome.</p>
+<p><strong>Who calls it:</strong> <code>full_h2h</code> for cool interventions and for writing the <code>bands</code> / <code>gpu</code> fields the runtime later reads. Epoch matmul does not call <code>plateau_cool</code>.</p>
+
+<h3 id=sidecar-gpu-governor>gpu_governor (background GPU health)</h3>
+<p><strong>Where:</strong> <code>livewire/exclusive_tu/gpu_governor.py</code>, started from grid/GPU bring-up paths.</p>
+<p><strong>What the code does:</strong></p>
+<ul>
+<li><code>gpu_governor_start()</code> — starts a background sampler off the matmul hot path (nvidia-smi class queries on a sub-second cadence) watching GPU temperature, thermal-limit headroom, and driver thermal-slowdown flags. It deliberately does <em>not</em> treat idle SM downclock as throttle.</li>
+<li>Decision path — folds those samples through a Harford/ternary verdict so a hot card temporarily fails the GPU route healthy check.</li>
+<li><code>gpu_healthy()</code> / <code>governor_status()</code> — cheap reads of the last decision/status for the router.</li>
+<li><code>gpu_governor_stop()</code> — stops the daemon.</li>
+</ul>
+<p><strong>Contract:</strong> zero cost inside the timed GEMM itself; only the router consults health before choosing a GPU seat.</p>
+
+<h3 id=sidecar-full-h2h>full_h2h (evidence harness)</h3>
+<p><strong>Where:</strong> <code>livewire/exclusive_tu/full_h2h.py</code> with launcher <code>livewire/exclusive_tu/full_h2h.cmd</code> (console alias <code>full-h2h</code>). This is measurement and profile publishing, not production routing ownership. It imports the live routed TU and the installed <code>tu_gemm</code> native module; it does not mutate surface modules (Surface Purity Invariant I0).</p>
+<p><strong>How to run (Windows):</strong> from <code>Livewire Tensor Liquid Surface\livewire\exclusive_tu</code>:</p>
+<ul>
+<li><code>full_h2h.cmd</code> — full suite, console-only (no fullscreen lab takeover).</li>
+<li><code>full_h2h.cmd --quick</code> — shorter samples / cooler caps, console-only.</li>
+<li><code>full_h2h.cmd --lab-mode</code> — full suite in lab mode (fullscreen UI, HIGH process priority, press any key to exit when done).</li>
+<li><code>full_h2h.cmd --quick --lab-mode</code> — quick suite in lab mode.</li>
+<li><code>full_h2h.cmd --rescan</code> (alias <code>--rescan-cpu</code>) — first-boot style full CPU thermal-band scan plus GPU-relief scan, then the H2H suite; lab mode is automatic.</li>
+<li><code>full_h2h.cmd --rescan-gpu</code> — GPU-relief scan only, then the H2H suite; lab mode is automatic.</li>
+<li>Equivalent: <code>python -u full_h2h.py</code> with the same flags (working directory should be the <code>exclusive_tu</code> folder, or ensure the Tensor surface root is on <code>PYTHONPATH</code>).</li>
+</ul>
+<p><strong>Lab mode:</strong> fullscreen black console UI on the main thread, H2H work on a worker thread, process priority HIGH (or ABOVE_NORMAL), full CPU affinity, 1&nbsp;ms timer resolution when available. Lab mode turns on automatically for any <code>--rescan</code> / <code>--rescan-cpu</code> / <code>--rescan-gpu</code>. Plain runs and <code>--quick</code> alone stay console-only unless <code>--lab-mode</code> is also passed. When the suite finishes in lab mode, the UI stays up until any key, click, or Esc. Escape during the run aborts.</p>
+<p><strong>Boot / CLI (<code>main</code>):</strong></p>
+<ul>
+<li>Parses flags: <code>--quick</code> (shorter samples / cooler caps), <code>--lab-mode</code> (fullscreen lab for plain or quick runs), <code>--rescan</code> / <code>--rescan-cpu</code> (CPU bands + GPU relief; lab automatic), <code>--rescan-gpu</code> (GPU relief only; lab automatic).</li>
+<li>Sets <code>_HOT_CAP</code> / <code>_HOT_POLLS</code> for plateau cool bounds.</li>
+<li>Calls <code>tile_grid_memory.grid_memory_start(threads=16)</code> so seats, GPU slabs, and hot-band arming match production boot.</li>
+<li>Runs <code>proxy()</code> — a small nrpack GEMM microbench that returns a clock-fraction proxy vs the coolest-seen reference GF.</li>
+<li><code>build_bands(quick)</code> — constructs the vector/matmul/laned band list for this run.</li>
+<li><code>ensure_profile(bands, rescan)</code> — loads cached thermal bands or scans missing ones; fills module-global <code>THERMAL[key]=needs_cooldown</code>.</li>
+<li><code>ensure_gpu_profile(prof, rescan_gpu)</code> — loads or runs GPU-relief scan; pushes hypothesis into the grid via <code>reload_gpu_relief()</code>.</li>
+</ul>
+<p><strong>Cool gating helpers:</strong></p>
+<ul>
+<li><code>cool_hot(tag)</code> — calls <code>thermal_profile.plateau_cool(proxy, …)</code> and (when instrumented) records visit timing.</li>
+<li><code>_apply_cool_on_repeat(key, cool)</code> — for <code>mm:1024x1024x256</code> only: first <code>measure_band</code> visit forces cool off; later visits allow cool. Other keys pass <code>cool</code> through unchanged.</li>
+<li><code>measure_band(kind, params, quick, cool, light)</code> — builds inputs, optionally cools (after the gate), times TU vs NumPy/BLAS with <code>il</code>/<code>iso</code>, returns speedup + seat + parity + clk.</li>
+<li><code>scan_band</code> — cool→measure then heat→measure; Harford WIN means <code>needs_cooldown=True</code> for that band.</li>
+</ul>
+<p><strong>GPU relief scan:</strong></p>
+<ul>
+<li><code>scan_gpu_relief()</code> — heats the CPU in chunks until the proxy shows real throttle (or gives up), then for each intensity probe times cool GPU-transient vs hot CPU seat and Harford-grades the pairs; returns armed / min_intensity / hot_scale.</li>
+<li><code>ensure_gpu_profile</code> — persists that block under <code>profile["gpu"]</code> in the JSON cache.</li>
+</ul>
+<p><strong>Sections (run order; what each prints):</strong></p>
+<ul>
+<li><code>section_vectors</code> — per vector op/N: TU vs NumPy ns via interleaved timing.</li>
+<li><code>section_matmul</code> — per GEMM shape: epoch seat, GF peak/median, speedup, clk, parity.</li>
+<li><code>section_gpu</code> — resident own-CUDA GF vs cuBLAS-class % of Driver-API FP32 peak (no per-call xfer in the timed path).</li>
+<li><code>section_pipeline_rescue</code> — affected-band one-shot seats vs held-resident FFN chains; resident bucket table when pipeline enabled.</li>
+<li><code>section_subband</code> — measures <code>pool_gemm_laned512_f32</code> directly against NumPy/BLAS (so the dormant epoch path / GPU seats cannot shadow it), Harford-grades each shape WIN/MAYBE/LOSS from sample ratios vs BLAS median, and reports peak/median GF. This is seat A/B evidence only; it does not enable production routing by itself (seat remains dormant unless opted in).</li>
+<li><code>section_correctness</code> — after all performance sections: dual-rail correctness. Fresh RNG payloads (<code>secrets.randbits</code> seed printed in the banner; values from <code>np.random.default_rng</code>) populate vector ops/lengths, matmul shapes, laned512 shapes, and GPU resident shapes/scales. Each row compares the TU path to NumPy fp32 on the same buffers and reports <code>max_abs</code>, <code>max_rel</code>, threshold (<code>1e-4</code>), and <code>PASS</code>/<code>FAIL</code>. Families: <code>[correctness:vector]</code>, <code>[correctness:matmul]</code> (routed epoch seat), <code>[correctness:laned512]</code> (direct seat when capable), <code>[correctness:gpu]</code> (resident VRAM arena only). Missing seats print <code>[SKIP]</code>. Rollup line: <code>PASS a/b FAIL c SKIP d</code>. Any FAIL sets a non-zero process exit after the markdown is written. Performance rows above are unchanged; incidental parity columns on speed rows remain for convenience and are not this section.</li>
+</ul>
+<p><strong>Outputs:</strong> console lines via <code>emit</code>, plus markdown capture at <code>livewire/exclusive_tu/data/h2h_full.md</code> (directory created if needed). Thermal / GPU-relief caches write <code>livewire/exclusive_tu/data/thermal_profile.json</code> (regenerated on first boot or <code>--rescan*</code>). Ending diagnostics re-stamp proxy clock and list which THERMAL keys were flagged.</p>
+<p><strong>Exit status:</strong> <code>0</code> when the correctness rollup has zero FAILs; <code>1</code> when any correctness row FAILs. Lab Esc abort uses exit <code>130</code>.</p>
+<h3 id=sidecar-experimental-promote>Experimental promote path</h3>
+<p><strong>What the process does (not a single function):</strong> MIR-copy main <code>exclusive_tu</code> into <code>Wet/Experimental</code>, implement reversible seats there, prove with <code>full_h2h</code> / focused benches, then copy proven modules back onto main <code>Livewire Tensor Liquid Surface/livewire/exclusive_tu</code>. Downstream trees may sync-accept a clone; they must not edit upstream TU sources as their write target.</p>
+
+<h3 id=sidecar-forbidden>Forbidden as silent sidecars</h3>
+<p>HUD wiring and stray session loggers on the hot path are banned. Pathfinder remains the intentional debug/reflection pattern when debugging is required.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Heavy math and timing live in helper programs on the side: one native calculator does the number crunching, one notebook remembers which lanes need cooling, one watchdog watches whether the graphics card is too hot, one scoreboard printer writes the races, and Experimental is the practice field before promoting a change. Python keeps the coach’s rules. No secret scoreboard stickers on the racing lane itself.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Sidecars: tu_gemm (host/CUDA kernels, no seat choice), thermal_profile (cache/plateau_cool/verdicts), gpu_governor (background health), full_h2h (evidence harness, lab/rescan, CORRECTNESS exit), Experimental promote path, forbidden silent HUD/loggers. Contract: router decides; sidecars execute/measure.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Sidecars are evaluation oracles and measurement functors; policy morphisms remain in Python ownership surface.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Sidecars execute/measure; Python owns policy. Call <code>tu_gemm</code> only after the router chooses a seat. No cupy/torch in TU math. No HUD/session loggers on the hot path. Risky seats: Experimental promote, then copy back—never make a downstream clone the upstream write target.</p>
+</section>
+
+<section id="purity-iface">
+<h2>Purity rules and interface evolution</h2>
+<p>Allowed in TU math: sideloaded Rust/native <code>tu_gemm</code>, CUDA Driver API for our kernel and device queries. Forbidden inside TU math: cupy, torch, and hiding NumPy/Python as the GEMM engine. NumPy remains a fair H2H opponent and a host buffer convenience at the edges.</p>
+<p>GPU working sets used for relief, hot-seat, and pipeline paths are allocated at boot (or reestablished after map loss), not re-allocated on every epoch call.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Allowed inside the math engine: our native calculator and the graphics driver’s direct door. Forbidden as the secret multiply engine: borrowed big frameworks that would hide who is doing the work. Graphics desks get set up at boot (or rebuilt if lost), not rebuilt on every single call.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Allowed in TU math: tu_gemm + CUDA Driver API. Forbidden in TU math: cupy/torch/hiding NumPy as the GEMM engine. NumPy stays H2H opponent/host buffers. Boot/reestablish residency, not per-epoch realloc.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Purity is a constraint on which charts and oracles may realize μ inside the product algebra; iface labels version that constraint set.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Hard stops for agents: allowed TU math = <code>tu_gemm</code> + CUDA Driver API; forbidden = cupy/torch or hiding NumPy as the GEMM engine. Keep GPU working sets boot/reestablish, not per-epoch realloc. Do not weaken these purity rules without an explicit operator order.</p>
+</section>
+
+<section id="h2h-how-to-read">
+<h2>How to read the consolidated H2H</h2>
+<p>Speedup or ratio &gt; 1.0 means the TU beat the named opponent for that row. NumPy/BLAS is the CPU opponent only. GPU-lane rows compare our resident CUDA kernel against a cuBLAS-class reference (about 85% of device FP32 peak from our Driver-API props), not against NumPy.</p>
+<ul>
+<li><strong>[vector]</strong> — elementwise and dots; clock-stamped.</li>
+<li><strong>[matmul]</strong> — end-to-end epoch including transfers; seat column shows the router choice.</li>
+<li><strong>GPU LANE</strong> — resident device matmul only (no per-call host↔device in the timed path).</li>
+<li><strong>AFFECTED BAND</strong> — one-shot cpu_hot / gpu_xfer / gpu_hot versus held-resident FFN chains for <code>1024×1024×256</code>.</li>
+<li><strong>RESIDENT BUCKETS</strong> — llm/gfx/generic held-resident packs.</li>
+<li><strong>laned512</strong> — carved-out AVX-512 tall short-K seat, measured directly vs BLAS (not via the routed epoch); Harford WIN/MAYBE/LOSS grades whether the seat beats BLAS. Ships dormant by default because median under sustained heat is regime-dependent; opt-in via <code>configure_routing(enable_laned512=True)</code> uses the shape box, not a live per-row ≥ MAYBE gate. See <a href="#routing-seats">Routing and seats</a>.</li>
+<li><strong>CORRECTNESS</strong> — dual-rail TU vs NumPy fp32 on RNG payloads after the performance sections. Read <code>max_rel</code> against the printed threshold; <code>PASS</code>/<code>FAIL</code> and the rollup are the grade. The printed <code>seed=</code> reproduces that run’s draws. This is not a speedup table.</li>
+</ul>
+<p>The footer line listing bands flagged for cooldown describes the learned map. Cool-on-repeat may skip the first cool for the low band even when flagged — the flag means eligible under slam, not always hang.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Read a speed number over 1 as “we won that row.” The graphics lane races a strong graphics-class target, not the school-book computer opponent. Look at the hard shipping band and the stay-on-desk packs for the real rescue story. The sleeping special lane is graded on the scoreboard but stays asleep unless you wake it on purpose. The correctness section is pass/fail on answers, not a race.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+How-to-read: vector/matmul/GPU-lane/affected/buckets/laned512/CORRECTNESS semantics; footer cooldown flags mean slam-eligible not always-hang; cool-on-repeat may skip first cool on the low band.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Reading rules separate latency ratios from correctness predicates and from dormant-seat policy bits.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+When summarizing H2H for humans or other agents: ratio&gt;1 = win vs named opponent; GPU lane ≠ NumPy opponent; CORRECTNESS ≠ speed; laned512 rows are seat evidence while dormant. Cool flags mean slam-eligible, not always-hang.</p>
+</section>
+<section id="operator-runbook">
+<h2>Operator runbook</h2>
+<p>Console evidence: run the harness from main <code>Livewire Tensor Liquid Surface\livewire\exclusive_tu</code> via <code>full_h2h.cmd</code> or <code>python -u full_h2h.py</code>. Flag map:</p>
+<ul>
+<li>Bare run — full H2H + correctness, console-only.</li>
+<li><code>--quick</code> — shorter suite, console-only.</li>
+<li><code>--lab-mode</code> — same suite with fullscreen lab UI (combine with bare or <code>--quick</code>).</li>
+<li><code>--rescan</code> / <code>--rescan-cpu</code> — relearn CPU thermal bands and GPU relief, then H2H; lab mode automatic.</li>
+<li><code>--rescan-gpu</code> — relearn GPU relief only, then H2H; lab mode automatic.</li>
+</ul>
+<p>Artifact: <code>livewire/exclusive_tu/data/h2h_full.md</code>. Treat a non-zero exit as a correctness FAIL (read the CORRECTNESS rollup). Prefer a clean host for rescans (close browsers / heavy indexers when practical — lab mode reminds but does not kill other apps).</p>
+<p><code>configure_routing(...)</code> gates GPU enablement, <code>enable_relief_pipeline</code>, and opt-in <code>enable_laned512</code> (dormant by default even when AVX-512 capable). HotBandSeat arms only when GPU and pipeline conditions are met at <code>grid_memory_start</code>. Harford-learned relief and thermal maps are loaded from <code>thermal_profile.json</code>; see <a href="#routing-seats">Routing and seats</a> for how WIN/MAYBE/LOSS bind to those gates.</p>
+<p>Do not judge the affected band solely by the one-shot matmul row. Open AFFECTED BAND and RESIDENT BUCKETS. One-shot may show LOSS while held-resident FFN shows multi× wins — expected when C must return to the host. Do not claim production readiness from speed rows alone when CORRECTNESS shows FAIL.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+From the shop engine folder, run the full head-to-head scoreboard (plain, quick, lab fullscreen, or rescan). Read the saved markdown scoreboard file. A non-zero exit means an answers-failed check. Flip the routing switches for graphics, stay-upstairs rescue, and the sleeping special lane only when you mean to. Don’t judge the hard band by a one-shot shipping row alone.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Operator runbook: full_h2h.cmd flag map; artifact h2h_full.md; configure_routing gates; HotBandSeat arming conditions; prefer clean host for rescans; require CORRECTNESS PASS for readiness claims; open AFFECTED BAND and RESIDENT BUCKETS.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Runbook is the operational presentation of measurement morphisms and policy gates already defined in routing/thermal/relief sections.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+To gather evidence: run <code>full_h2h.cmd</code> from <code>livewire/exclusive_tu</code> with the flag map above; read <code>data/h2h_full.md</code>; treat non-zero exit as CORRECTNESS FAIL. Configure routing only with intended kwargs. Do not declare readiness from speed rows alone.</p>
+</section>
+
+<section id="install-now">
+<h2>Install Now</h2>
+<p><strong>Attribution (required for all uses):</strong> © 2026 Jeremy Harford &amp; Lilian Harford. See <a href="#licensing">Licensing</a>.</p>
+<p>Two tracks:</p>
+<ul>
+<li><strong>Development clone</strong> — work in this repository tree. Do not run the production installer against a tree you want to keep as the sole copy without understanding that production <em>copies</em> into LocalAppData.</li>
+<li><strong>Production install (one click)</strong> — double-click project-root <code>INSTALL.cmd</code> (or run <code>install\install_tensor_surface.cmd</code> / <code>.ps1</code>). It copies the payload to <code>%LOCALAPPDATA%\Wet\TensorSurface\</code>, creates a venv, installs NumPy, <code>tu_gemm</code> (prebuilt wheel under <code>compiled_gemm/native/dist</code> when present, else maturin build), and the <strong>owned</strong> <code>ternary_alu</code> wheel from <code>wheels/</code> (built from <code>owned/ternary_alu</code>; Tensor-only, not Wet-wide), installs the <code>tensor_surface</code> API, registers <code>full-h2h</code> on the user PATH via <code>%LOCALAPPDATA%\Wet\bin\full-h2h.cmd</code>, and runs an API smoke matmul. The development clone is left as-is.</li>
+</ul>
+<p><strong>Owned deps:</strong> <code>ternary_alu</code> lives under <code>owned/ternary_alu</code> and ships as <code>wheels/ternary_alu-*.whl</code> (this Surface only; not a Wet-wide install).</p>
+<p><strong>Prerequisites:</strong> Python ≥ 3.9; for source builds of <code>tu_gemm</code>, Rust + MSVC Build Tools; optional NVIDIA driver for GPU seats (auto-used when CUDA is available, otherwise CPU-only). NVIDIA components are not redistributed.</p>
+<p><strong>Dev API install:</strong> from the project root, <code>pip install -e API</code> with the project root on <code>PYTHONPATH</code> or <code>WET_TENSOR_ROOT</code> set. Marker file: <code>.tensor_surface_root</code>. Optional env: <code>WET_TENSOR_DATA</code> (writable data), <code>WET_VECTOR_ROOT</code> (nested Vector surface).</p>
+<p><strong>Smoke:</strong> production installer default is the API tiny matmul (<code>API/tests/test_smoke_matmul.py</code>). <code>full-h2h</code> is registered for evidence runs but is not the default smoke.</p>
+<p><strong>Verify:</strong> open a new terminal and run <code>full-h2h --quick</code> when you want the harness; or <code>python -c "import tensor_surface as ts; ts.boot(); print(ts.attribution())"</code> against the production venv.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Two ways: keep building in this project folder, or one-click install into your user LocalAppData folder with a private Python playground, prebuilt wheels, the public API, and a scoreboard shortcut on your PATH. Always keep the © credit. The smoke test is a tiny “can we multiply?” check.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Install Now: dev clone vs production INSTALL.cmd → %LOCALAPPDATA%\Wet\TensorSurface\; NumPy, tu_gemm, owned ternary_alu wheel, tensor_surface API, full-h2h PATH shim; prerequisites Python≥3.9 / Rust+MSVC for source tu_gemm / optional NVIDIA; env markers WET_TENSOR_ROOT/DATA/VECTOR_ROOT.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Install is packaging of the same surface atlas; license attribution is a required invariant of use.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Prefer <code>INSTALL.cmd</code> for production machines; keep the git/dev tree untouched as the sole copy unless the operator wants a LocalAppData install. After install, verify with API smoke or <code>full-h2h --quick</code>. Always preserve attribution and NOTICE/third_party.</p>
+</section>
+
+
+<section id="licensing">
+<h2>Licensing</h2>
+<p>First-party code in this Surface (including <code>livewire/</code>, <code>DOCS/</code>, <code>API/</code>, install scripts, <code>tu_gemm</code> sources, and <code>ternary_alu</code> as used here) is under the <strong>Harford Tensor Surface License</strong> (<code>LicenseRef-Harford-Tensor-Surface</code>) in the project-root <code>LICENSE</code> file.</p>
+<p><strong>Required attribution for all uses</strong> (including private personal use): © 2026 Jeremy Harford &amp; Lilian Harford.</p>
+<p>Personal, research, and commercial use are permitted under that license when attribution and third-party notice retention are honored. Third-party components (NumPy, PyO3, rust-numpy, Unicode-3.0 materials, Apache/LLVM exception texts, and others) remain under their own licenses; see root <code>NOTICE</code> and <code>licenses/third_party/</code>. NVIDIA drivers/CUDA are not redistributed; the NVIDIA EULA applies when GPU features are used. Host BLAS behind NumPy may add further notices depending on the NumPy build.</p>
+<p>This documentation summary is not legal advice; the <code>LICENSE</code> and <code>NOTICE</code> files control.</p>
+
+<h3>Four voices</h3>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Our own Tensor Surface code uses the Harford Tensor Surface License. You must keep the © 2026 Jeremy Harford &amp; Lilian Harford credit for every use—even private use. Other people’s libraries keep their own licenses in the NOTICE file. This page is a plain summary, not legal advice; the LICENSE file wins if anything disagrees.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Licensing: LicenseRef-Harford-Tensor-Surface in LICENSE; required attribution all uses; third_party notices retained; NVIDIA not redistributed; LICENSE/NOTICE control over this HTML summary.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+License text is the governing document; documentation summary is not a substitute morphism for LICENSE/NOTICE.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Before redistributing or publishing: keep © 2026 Jeremy Harford &amp; Lilian Harford on all uses; ship LICENSE + NOTICE + <code>licenses/third_party/</code>. Do not claim NVIDIA redistribution. If license text and this HTML disagree, LICENSE/NOTICE win—do not “fix” legal text in docs without an order.</p>
+</section>
+
+
+
+<footer class="note" id="doc-footer">
+© 2026 Jeremy Harford &amp; Lilian Harford · Livewire Tensor Liquid Surface · Hilbert / Neurocompiler.
+</footer>
+</main>
+</div>
+</body>
+</html>

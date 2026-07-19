@@ -1,0 +1,43 @@
+Harford Tensor Surface License
+LicenseRef-Harford-Tensor-Surface
+
+Copyright © 2026 Jeremy Harford & Lilian Harford
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to use, copy, modify,
+merge, publish, and distribute the Software, including for personal use, research use,
+and commercial use, subject to the following conditions:
+
+1. Attribution (mandatory for all uses, including private personal use).
+   You must retain and, where the Software is used, redistributed, or published, display
+   credit substantially as follows:
+
+   © 2026 Jeremy Harford & Lilian Harford
+
+   Product identification such as "Livewire Tensor Liquid Surface (Tensor Unit)" may
+   accompany the credit. This attribution is additive and does not replace third-party
+   notices required by other licenses.
+
+2. Third-party software.
+   The Software includes or depends on third-party components under their own licenses
+   (see NOTICE and licenses/third_party/). Those licenses continue to apply. You must
+   preserve their copyright and license notices.
+
+3. NVIDIA / CUDA.
+   NVIDIA drivers and CUDA components are not redistributed with this Software. When GPU
+   features are used, the NVIDIA End User License Agreement applies to those components
+   on the host machine. CPU-only use does not require an NVIDIA driver.
+
+4. No trademark license.
+   This license does not grant rights to use the names "Harford", "Livewire", or
+   "Wet" as trademarks except for required attribution.
+
+5. Warranty disclaimer.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+   HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE.
+
+This text is intended to be public-facing product licensing. It is not a substitute for
+legal advice. Have counsel review before relying on it in a regulated or high-stakes
+commercial setting.

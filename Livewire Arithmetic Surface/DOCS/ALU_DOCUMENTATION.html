@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arithmetic Surface (ALU) Documentation</title>
+<style>
+:root {
+  --bg: #f7f4ef;
+  --ink: #1a1a1a;
+  --muted: #5a564e;
+  --line: #d9d2c5;
+  --card: #fffdf8;
+  --accent: #2c5f4a;
+  --kid: #3d6b4f;
+  --eng: #2a4a6b;
+  --math: #5a3d6b;
+  --agent: #6b4a2a;
+  --code-bg: #1e1e1e;
+  --code-ink: #e8e6e1;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Source Serif 4", "Iowan Old Style", Palatino, "Book Antiqua", Georgia, serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+}
+.wrap { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; min-height: 100vh; }
+nav.toc {
+  position: sticky; top: 0; align-self: start;
+  height: 100vh; overflow: auto;
+  padding: 1.5rem 1rem 2rem 1.25rem;
+  border-right: 1px solid var(--line);
+  background: var(--card);
+}
+nav.toc h1 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--accent); }
+nav.toc .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li { margin: 0.35rem 0; }
+nav.toc a {
+  color: var(--ink); text-decoration: none; font-size: 0.92rem;
+}
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 52rem; }
+header.doc-hero h1 { font-size: 2rem; margin: 0 0 0.35rem; }
+header.doc-hero p { color: var(--muted); margin: 0 0 1.5rem; }
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+section > h2:first-child { margin-top: 0; color: var(--accent); }
+h2, h3, h4 { line-height: 1.25; }
+code {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: #efeae0;
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  border-radius: 6px;
+}
+pre code { background: transparent; color: inherit; padding: 0; font-size: 0.82rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid var(--line); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+th { background: #efeae0; }
+.voice { padding-left: 0.75rem; border-left: 3px solid var(--line); }
+.voice-kid { border-color: var(--kid); }
+.voice-eng { border-color: var(--eng); }
+.voice-math { border-color: var(--math); }
+.voice-agent { border-color: var(--agent); }
+footer.note { color: var(--muted); font-size: 0.85rem; margin-top: 2rem; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+  nav.toc { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Table of contents">
+  <h1>Arithmetic Surface (ALU) Documentation</h1>
+  <p class="sub">Multi-pass reference: concepts through wires, four voices, usage, H2H, and philosophy.</p>
+  <ol>
+<li><a href="#pass1">Pass 1 — Central concepts</a></li>
+<li><a href="#pass2">Pass 2 — Subconcepts</a></li>
+<li><a href="#pass3">Pass 3 — Mechanisms</a></li>
+<li><a href="#pass4">Pass 4 — Wires</a></li>
+<li><a href="#pass5">Pass 5 — Four voices</a></li>
+<li><a href="#usage">Usage examples</a></li>
+<li><a href="#h2h">H2H profile</a></li>
+<li><a href="#philosophy">Philosophy — Attractor vs Pathfinder</a></li>
+  <li><a href="#grid-symmetry">Grid symmetry — ALU and FPU dual embedding</a></li>
+  <li><a href="#memory-lease-gateway">Memory lease gateway</a></li>
+  </ol>
+</nav>
+<main>
+<header class="doc-hero">
+  <h1>Arithmetic Surface (ALU) Documentation</h1>
+  <p>Multi-pass reference: concepts through wires, four voices, usage, H2H, and philosophy. Self-contained reference documentation for Livewire Arithmetic Surface.</p>
+</header>
+<section id="pass1">
+<h2>Pass 1 — Central concepts</h2>
+
+<h2>A — What this surface is</h2>
+<p>The Livewire Arithmetic Surface is part of a Distributed Algorithmic-Hilbert-Geometry Networked Executive Surfaces (DAGNES) architecture, a networked system of grids mapping runtime ready executable program atoms whose domain is integer and bitwise arithmetic, plus the arming of a vertical operator stack. Soft-float steps that belong to an ALU-local stack are provided by an owned exclusive-FPU clone so the stack remains one processing unit on this surface.</p>
+<p>A string of neurons that realizes Hilbert geometry accelerates routing of program atoms: nearest-shape find and JUMP stamps locate destination neuron coordinates in the activation space directly, enabling CPU-resident acceleration, and atoms coalesce toward an attractor without exhaustive linear search of the grid, yielding rapid zero-lookup execution that remains in RAM. Between the two runtime pipelines, the distinguishing property of the Attractor path is that its Attractor neuron pulls into memory those atoms that match the received opstring instruction.</p>
+<h2>B — How ownership is organized</h2>
+<p>The product tree holds <strong>winner packages</strong> measured by H2H: <code>bin_arith_surface</code> for bit ops, <code>rust_arith_surface</code> for in-process arm, and a cloned <code>exclusive_fpu</code> for local soft float. Packages that lost or were superseded live under Historical/Math, outside the product pour.</p>
+<h2>C — How the hot path holds data</h2>
+<p>On the hot path, operands and results live in <strong>process-local RAM</strong> (operator RAM and <code>_InRamLead</code>). Gateway or Memory leases appear as <strong>descriptors</strong> for attach/metadata; they are not the hot payload channel for Rust arm or soft fire.</p>
+<h2>D — How a stack is sequenced</h2>
+<p><code>alu_stack_sequencer</code> orders local work as bit, then arm, then FPU clone. The next step of a stacked program is another atom on this surface, not a cross-surface pipe.</p>
+<h2>E — How programs reach runtime (two patterns)</h2>
+<p>The neurocompiler exposes two distinct patterns:</p>
+<ul>
+<li><strong>Attractor</strong> — pulls atoms into an already-together program so that program can be submitted to runtime immediately. This pattern is for <strong>speed</strong>.</li>
+<li><strong>Pathfinder</strong> — traverses the opstring on the surface to plot jumps so the CPU can assemble the atoms and submit to runtime. This pattern is for <strong>debugging, runtime reflection, and interoceptive reasoning</strong>.</li>
+</ul>
+<h2>F — How dual runtimes coexist</h2>
+<p>Python hosts the bit and soft-float attractor partition. Rust provides an in-process PyO3 arm (<code>PASS_INPROCESS_PYO3</code>). A private fence buffer may share operands without OS SharedMemory; region leases are not part of the Rust hot path.</p>
+<h2>G — How evidence shaped the surface</h2>
+<p>Correctness suites and H2H tables (tests as rows, contenders as columns, cells as times or <code>na:&lt;reason&gt;</code>) are the empirical record of what stayed poured and what was demoted.</p>
+</section>
+<section id="pass2">
+<h2>Pass 2 — Subconcepts</h2>
+
+<h2>A — Identity</h2>
+<ul>
+<li><strong>A1 Surface root</strong> — <code>Livewire Arithmetic Surface/livewire/</code>.</li>
+<li><strong>A2 Naming</strong> — In Wet synonym tables this surface is also called ALU, Arith, Arithmetic Unit, or Ternary Arithmetic Unit; the product bit path documented here is binary.</li>
+<li><strong>A3 Domain boundary</strong> — Floating-point winners are documented on Livefire Floating Surface. This surface owns bit, arm, and an FPU <em>clone</em> for local stacks.</li>
+</ul>
+<h2>B — Ownership</h2>
+<ul>
+<li><strong>B1 <code>bin_arith_surface</code></strong> — Pure bitwise and small integer atoms (<code>band</code>, <code>bor</code>, <code>bxor</code>, shifts, adders). H2H winner on <code>band_literal</code>.</li>
+<li><strong>B2 <code>rust_arith_surface</code></strong> — PyO3 facade: <code>arm_vertical_stack</code>, <code>bit_and</code>. H2H winner on <code>arm_idempotent</code>.</li>
+<li><strong>B3 <code>exclusive_fpu</code> (clone)</strong> — Soft-float atoms available to the ALU stack without leaving the Arithmetic tree.</li>
+<li><strong>B4 Historical</strong> — Former facades such as <code>arith_surface</code> remain archived, not poured as product.</li>
+</ul>
+<h2>C — In-process memory</h2>
+<ul>
+<li><strong>C1 <code>_InRamLead</code></strong> — Process-local float64 buffer and flag used by soft fire (<code>write_pair</code>, <code>fire_at_addr</code>, <code>host_write_signal_fire</code>).</li>
+<li><strong>C2 Operator RAM</strong> — Dual role: search/hot reads from RAM; idle/optimize may refresh from disk.</li>
+<li><strong>C3 Lease opacity</strong> — Lease descriptors describe regions; they are not passed into Rust as the operand bus.</li>
+</ul>
+<h2>D — Sequencing</h2>
+<ul>
+<li><strong>D1 Sequencer API</strong> — <code>band</code>, <code>soft_mul</code>, <code>soft_then_band</code>, <code>arm</code>, <code>soft_mul_inram</code>.</li>
+<li><strong>D2 Order</strong> — Bit, then arm, then FPU clone (front-loaded by measured usefulness on this surface).</li>
+<li><strong>D3 Locality</strong> — Stack composition imports only packages under this surface’s <code>livewire/</code>.</li>
+</ul>
+<h2>E — Neurocompiler patterns</h2>
+<ul>
+<li><strong>E1 <code>compile_attract</code> / <code>fire_tape</code></strong> — Names resolve once to callables; the tape is the together program.</li>
+<li><strong>E2 <code>chain_attract</code> / <code>product_chain</code></strong> — Product binding for attractor; returns mark <code>pathfind=False</code> and coalescence by attraction.</li>
+<li><strong>E3 <code>chain_pathfind</code></strong> — Explicit pathfinder; writes <code>NEURON_LAYER</code> activations and timed trails.</li>
+<li><strong>E4 <code>VERTICAL_STACK</code></strong> — Armed table of methods and functions reused by attractor fire.</li>
+</ul>
+<h2>F — Dual runtime</h2>
+<ul>
+<li><strong>F1 In-process PyO3</strong> — Arm runs in the same process as Python.</li>
+<li><strong>F2 PrivateFenceLead</strong> — Optional shared operand buffer without <code>multiprocessing.SharedMemory</code>.</li>
+<li><strong>F3 Partitions</strong> — Python attractor partition: bin + exclusive FPU clone. Rust partition: arm (and demoted soft helpers only inside that partition).</li>
+</ul>
+<h2>G — Evidence</h2>
+<ul>
+<li><strong>G1</strong> Correctness report: 40/40 on the shared ALU/FPU suite.</li>
+<li><strong>G2</strong> <code>FULL_CONSOLIDATE_H2H</code> medians and <code>na:&lt;reason&gt;</code> cells.</li>
+<li><strong>G3</strong> <code>CLUSTER_LAYOUT</code> / winners tables as the pour record.</li>
+</ul>
+</section>
+<section id="pass3">
+<h2>Pass 3 — Mechanisms</h2>
+
+<h2>1. Bitwise evaluation</h2>
+<p>Module <code>bin_arith_surface.bitwise</code> implements pure functions on Python integers. Inputs are <code>int</code> values; outputs are <code>int</code> or small tuples (sum/carry). There is no device transfer and no region lease on this path. Representative atoms: <code>band</code>, <code>bor</code>, <code>bxor</code>, <code>bnot8</code>, <code>shl</code>, <code>shr</code>, <code>half_adder</code>, <code>full_adder</code>, <code>ripple_add</code>, <code>mul_shift_add</code>.</p>
+<h2>2. Vertical fire</h2>
+<p>Module <code>bin_arith_surface.vertical_fire</code> arms and runs multi-step programs.</p>
+<p>1. <strong>Arm.</strong> <code>arm_vertical_stack</code> fills <code>VERTICAL_STACK</code> and indexes (<code>_BIT_OPS</code>, <code>_STACK_INDEX</code>).</p>
+<p>2. <strong>Warm operators (optional).</strong> <code>ensure_operators_warm</code> materializes an operator document in process RAM. Any lease attach involved is metadata; hot dispatch uses callables.</p>
+<p>3. <strong>Attractor evaluation.</strong> <code>compile_attract(steps)</code> builds a tape of <code>(fn, a_is_acc, a, b_is_acc, b)</code>. <code>fire_tape</code> walks that tape with accumulator wiring (<code>&quot;out&quot;</code> means prior result). No per-step string lookup.</p>
+<p>4. <strong>Pathfinder evaluation.</strong> <code>_program_instructions</code> expands steps into atom records that may carry neuron slots. Execution updates <code>NEURON_LAYER[(r,c)]</code> with op and output, producing an inspectable hop trail.</p>
+<p><code>product_chain</code> is bound to <code>chain_attract</code> while <code>PRODUCT_CHAIN_MODE == &quot;attractor&quot;</code>.</p>
+<h2>3. Exclusive FPU clone soft fire</h2>
+<p>Module <code>exclusive_fpu.pipes</code> defines pipe helpers and <code>_InRamLead</code>:</p>
+<ul>
+<li>Operands are written into a process-local numpy buffer.</li>
+<li>A flag marks idle / work-ready / result-ready.</li>
+<li><code>fire_at_addr</code> interprets a buffer address as soft-float inputs (for example <code>fp_mul</code>).</li>
+<li><code>host_write_signal_fire</code> is the host-facing write-signal-fire sequence on that lead.</li>
+</ul>
+<p>Correctness coverage includes assertions that the in-RAM path does not create OS <code>SharedMemory</code> objects.</p>
+<h2>4. Rust arm facade</h2>
+<p>Module <code>rust_arith_surface.arith_pair</code> forwards to the compiled extension: arm entrypoints and <code>bit_and</code>. Soft helpers may exist on the facade; the ALU stack’s soft-float composition uses the Python exclusive-FPU clone.</p>
+<h2>5. Stack sequencer</h2>
+<p>Module <code>alu_stack_sequencer</code> composes the local imports above into named stack operations. It is the documented “one processing unit” face for bit → arm → soft on this surface.</p>
+<h2>6. Data movement summary</h2>
+<p>Ingress language may still mention gateways and leads. After consolidate work, same-process soft fire writes into <code>_InRamLead</code> and fires there. Cross-surface exclusive pairs that depended on broken remote <code>arm_pair</code> paths were demoted; stacked programs sequence locally.</p>
+</section>
+<section id="pass4">
+<h2>Pass 4 — Wires</h2>
+
+<p>This pass names concrete pieces: directories, modules, callables, and buffer fields.</p>
+<h2>Directory layout</h2>
+<pre><code>Livewire Arithmetic Surface/
+  DOCS/ALU/                 # this documentation set
+  livewire/
+    bin_arith_surface/
+      bitwise.py            # pure bit atoms
+      vertical_fire.py      # arm, attract, pathfind, warm
+      operator_ram.py       # operator corpus dual-role RAM
+      device_unit.py
+      config.py
+    rust_arith_surface/
+      arith_pair.py         # PyO3 facade
+    exclusive_fpu/
+      pipes.py              # _InRamLead and fire helpers
+      soft_float.py         # fp_mul and related soft ops
+      interface.py
+    alu_stack_sequencer.py  # local stack composition</code></pre>
+<h2>Callable map</h2>
+<div class="table-wrap"><table>
+<tr><th>Name</th><th>Home</th><th>Role</th></tr>
+<tr><td><code>band</code>, <code>bor</code>, <code>bxor</code>, …</td><td><code>bitwise</code></td><td>Bit atoms</td></tr>
+<tr><td><code>arm_vertical_stack</code></td><td><code>vertical_fire</code> / rust facade</td><td>Arm vertical stack</td></tr>
+<tr><td><code>compile_attract</code></td><td><code>vertical_fire</code></td><td>Steps → callable tape</td></tr>
+<tr><td><code>fire_tape</code></td><td><code>vertical_fire</code></td><td>Execute tape</td></tr>
+<tr><td><code>chain_attract</code>, <code>product_chain</code></td><td><code>vertical_fire</code></td><td>Attractor entry</td></tr>
+<tr><td><code>batch_attract</code></td><td><code>vertical_fire</code></td><td>Many programs</td></tr>
+<tr><td><code>chain_pathfind</code></td><td><code>vertical_fire</code></td><td>Pathfinder entry</td></tr>
+<tr><td><code>warm_vertical_apply</code></td><td><code>vertical_fire</code></td><td>Single warm method</td></tr>
+<tr><td><code>ensure_operators_warm</code></td><td><code>vertical_fire</code></td><td>Warm operator RAM</td></tr>
+<tr><td><code>_InRamLead</code> methods</td><td><code>exclusive_fpu.pipes</code></td><td>Local operand/result buffer</td></tr>
+<tr><td><code>fire_at_addr</code></td><td><code>exclusive_fpu.pipes</code></td><td>Soft op at buffer address</td></tr>
+<tr><td><code>host_write_signal_fire</code></td><td><code>exclusive_fpu.pipes</code></td><td>Host soft fire sequence</td></tr>
+<tr><td><code>fp_mul</code></td><td><code>exclusive_fpu</code></td><td>Soft multiply</td></tr>
+<tr><td><code>alu_stack_sequencer.*</code></td><td>sequencer</td><td>Stack-facing API</td></tr>
+</table></div>
+<h2>State symbols</h2>
+<div class="table-wrap"><table>
+<tr><th>Symbol</th><th>Meaning</th></tr>
+<tr><td><code>VERTICAL_STACK</code></td><td>Armed method/function records</td></tr>
+<tr><td><code>_BIT_OPS</code>, <code>_STACK_INDEX</code></td><td>Name → callable / index</td></tr>
+<tr><td><code>NEURON_LAYER</code></td><td>Pathfinder map <code>(row, col) → activation record</code></td></tr>
+<tr><td><code>ATTRACTOR_ROOT_ID</code></td><td>Attractor identity stamp</td></tr>
+<tr><td><code>PRODUCT_CHAIN_MODE</code></td><td>Product mode string; bound to attractor</td></tr>
+<tr><td><code>_LEAD</code></td><td>Singleton <code>_InRamLead</code> instance</td></tr>
+</table></div>
+<h2><code>_InRamLead</code> fields</h2>
+<div class="table-wrap"><table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>_arr[0]</code>, <code>_arr[1]</code></td><td>Operand pair</td></tr>
+<tr><td><code>_arr[2]</code></td><td>Result scalar</td></tr>
+<tr><td><code>_flag</code> values 0 / 1 / 2</td><td>Idle / work ready / result ready</td></tr>
+<tr><td><code>absolute_addr(offset)</code></td><td>ctypes address into the buffer</td></tr>
+<tr><td><code>view_at(...)</code></td><td>numpy view of a slice</td></tr>
+</table></div>
+<h2>From opstring to runtime</h2>
+<div class="table-wrap"><table>
+<tr><th>Pattern</th><th>Wire sequence</th></tr>
+<tr><td>Attractor</td><td>steps → <code>compile_attract</code> (names become <code>fn</code>) → <code>fire_tape</code> → value</td></tr>
+<tr><td>Pathfinder</td><td>steps → <code>_program_instructions</code> (atoms + slots) → hop execute → <code>NEURON_LAYER</code> + value</td></tr>
+</table></div>
+<h2>Evidence files (wires to measurements)</h2>
+<ul>
+<li><code>ALU_FPU_CORRECTNESS_REPORT.md</code> / <code>.json</code></li>
+<li><code>FULL_CONSOLIDATE_H2H.md</code> / <code>.json</code></li>
+<li><code>FULL_CLUSTER_H2H_WINNERS.md</code></li>
+<li><code>CLUSTER_LAYOUT.md</code></li>
+<li><code>DUAL_RUNTIME_ANALYSIS.md</code></li>
+</ul>
+</section>
+<section id="pass5">
+<h2>Pass 5 — Four voices</h2>
+
+<p>---</p>
+<h2>1. What the Arithmetic Surface is</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+This surface is one workshop in a bigger DAGNES network: many grids of ready-to-run program pieces. Here the pieces do whole-number and bit work, and they can warm up a vertical stack of operators. A short string of neurons gives the space a Hilbert shape, so finding the next piece is a direct jump—not a long scavenger hunt—and matching pieces gather into memory for fast work that stays in RAM. A small float helper lives here too when an ALU stack needs it, so the whole stack stays one unit.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Within the DAGNES architecture—a networked system of grids that map runtime-ready executable program atoms—the Livewire Arithmetic Surface hosts integer and bitwise atoms and arms a vertical operator stack. A neuronal string that realizes Hilbert geometry accelerates routing: nearest-shape find and JUMP stamps resolve destination neuron coordinates in activation space for CPU-resident dispatch, and matching atoms coalesce toward an attractor for zero-lookup execution that remains in RAM. An owned exclusive-FPU clone supplies soft-float steps so an ALU-local stack remains a single processing unit. Pathfinder remains the explicit reflective pipeline; Attractor is the product speed path.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Let H be the real Hilbert space of square-summable activations on the neuron lattice of this DAGNES surface, with inner product given by overlap of charge on shared neuron coordinates. A neuron is a coordinate in H; a finite string of neurons realizes the local Hilbert chart used for routing. The neurocompiler (Hilbert find + JUMP stamp) is a map on H that sends an opstring-shaped query to destination coordinates without an exhaustive search of the grid—hence CPU-resident acceleration. The Attractor is the contraction A toward a coherent program state ψ★ ∈ H that pulls into memory those atoms whose signatures match the received opstring, enabling zero-lookup evaluation that remains in the process-local chart of H. Completeness under the activation norm makes H a Hilbert space in the strict sense.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+The Arithmetic Surface is a DAGNES grid of runtime-ready integer/bit program atoms, with vertical stack arming and an exclusive-FPU clone for local soft-float steps. Routing uses a Hilbert neuronal string: find + JUMP to neuron coordinates (CPU-resident), then Attractor coalescence into RAM for zero-lookup fire. The Attractor pipeline is the one that pulls opstring-matching atoms into memory; Pathfinder is the reflective traversal.</p>
+<p>The Arithmetic Surface is the documented home of integer/bit evaluation, vertical attractor/pathfinder APIs, Rust arm, and an exclusive-FPU clone used when an ALU stack needs soft float without leaving the surface.</p>
+<p>---</p>
+<h2>2. Process-local leads</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+When a fast step runs, its numbers sit in a notebook that belongs to this program’s memory. Because the Hilbert jump already pointed at the right place, the step does not need to hunt the whole grid or mail the numbers through a shared hallway.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+Process-local leads (_InRamLead and operator RAM) are the working chart of H on the hot path: write, signal, and fire stay in-process. Hilbert-routed Attractor coalescence therefore yields zero-lookup soft and bit fire without OS SharedMemory on the winning path; gateway leases remain descriptor metadata, not the operand bus.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+The in-RAM lead is a finite local frame of H. After JUMP stamps fix coordinates, evaluation is an in-place update on that frame—zero-lookup relative to the global grid. Cross-process shared memory is an optional change of chart, not a factor of same-process evaluation in H.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Hot operands live in process-local lead/operator RAM after Attractor pull. Documented soft fire is Hilbert-routed and in-RAM; SharedMemory create on that path is outside the product geometry.</p>
+<p>Documentation and correctness both describe the winning soft path as in-RAM lead fire. SharedMemory creation on that path is outside the documented product behavior (covered by <code>no_shm_on_inram_path</code> style checks).</p>
+<p>---</p>
+<h2>3. Attractor and Pathfinder</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+Attractor means: a special neuron pulls in the pieces that match the instruction, puts them in memory, and runs them right away—that is the fast path. Pathfinder means: walk the instruction string, leave footprints on neurons, and explain what happened—that is the checking path.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+The Attractor runtime pipeline compiles matching atoms into a together program and submits immediately: its Attractor neuron pulls into memory the atoms that match the received opstring, then fires the tape (CPU-resident, RAM-local, zero-lookup relative to grid search). Pathfinder traverses the opstring on the surface, plots JUMP/neuron hops into NEURON_LAYER, and returns an inspectable trail for debugging, runtime reflection, and interoceptive reasoning. Product bind is Attractor; Pathfinder is explicit.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+In H, Attractor is the contraction A: opstring → ψ★ that selects and pulls atom coordinates matching the instruction into a single program vector for immediate evaluation (minimize latency of runtime on ψ★). Pathfinder is a recorded path γ ⊂ H whose vertices are neuron activations, maximizing reconstructibility of γ. Both pipelines inhabit the same real Hilbert space; they differ by contraction-to-ψ★ versus traversal-of-γ.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+Attractor: pull opstring-matching atoms into memory via the Attractor neuron, coalesce, submit now (speed, zero-lookup in RAM). Pathfinder: traverse the opstring, plot jumps, assemble with a neuron trail (debug, reflection, interoception). Same Hilbert routing substrate; different pipeline purpose.</p>
+<p>Attractor pulls atoms into a together program so runtime submission can happen immediately (speed). Pathfinder traverses the opstring on the surface to plot jumps so atoms can be assembled and submitted with an inspectable trail (debugging, runtime reflection, interoceptive reasoning). The product bind is attractor; pathfinder is the explicit reflective API.</p>
+<p>---</p>
+<h2>4. Why winners define the tree</h2>
+<p class="voice voice-kid"><strong>6th grade.</strong><br />
+The tools that won the timing races stay on this workbench. Their times are written in the H2H tables. The others are kept in the Historical museum.</p>
+<p class="voice voice-eng"><strong>Academic software engineer.</strong><br />
+H2H (tests × contenders, median latency or na:&lt;reason&gt;) plus the correctness suite admit which atoms remain poured on this DAGNES surface. Winners stay under livewire/; demotions are archived historically.</p>
+<p class="voice voice-math"><strong>Mathematician.</strong><br />
+Admission is an empirical argmin of latency over contenders that remain equivalent under the correctness inner-product test against reference oracles. The retained winners form the practical orthonormal working frame of H for this surface’s poured basis.</p>
+<p class="voice voice-agent"><strong>Agentic AI.</strong><br />
+The poured Arithmetic tree matches the H2H/cluster record—bin_arith_surface, rust_arith_surface, exclusive-FPU clone, alu_stack_sequencer—inside the DAGNES Hilbert routing geometry described above.</p>
+<p>The poured Arithmetic tree matches the H2H/cluster record: <code>bin_arith_surface</code>, <code>rust_arith_surface</code>, exclusive-FPU clone, and <code>alu_stack_sequencer</code>, with demotions documented under Historical/Math.</p>
+</section>
+<section id="usage">
+<h2>Usage examples</h2>
+
+<p>Illustrative examples of documented APIs. Paths assume <code>Livewire Arithmetic Surface</code> is on <code>sys.path</code> as the <code>livewire</code> package root for that surface.</p>
+<h2>Bitwise atoms</h2>
+<pre><code class="language-python">from livewire.bin_arith_surface import band, bor, bxor, ripple_add
+
+band(0b1100, 0b1010)   # 0b1000
+bor(1, 2)              # 3
+s, cout = ripple_add([1, 0, 1], [1, 1, 0])</code></pre>
+<h2>Attractor path (speed)</h2>
+<pre><code class="language-python">from livewire.bin_arith_surface.vertical_fire import (
+    arm_vertical_stack,
+    compile_attract,
+    fire_tape,
+    product_chain,
+)
+
+arm_vertical_stack()
+steps = [
+    {&quot;method&quot;: &quot;band&quot;, &quot;a&quot;: 0b1111, &quot;b&quot;: 0b1100},
+    {&quot;method&quot;: &quot;bor&quot;, &quot;a&quot;: &quot;out&quot;, &quot;b&quot;: 0b0001},
+]
+tape = compile_attract(steps)
+result = fire_tape(tape)
+
+# Equivalent product entry (bound to chain_attract)
+out = product_chain(steps)  # dict with ok/result (lean)</code></pre>
+<h2>Pathfinder path (debug / reflection / interoception)</h2>
+<pre><code class="language-python">from livewire.bin_arith_surface.vertical_fire import chain_pathfind, NEURON_LAYER
+
+report = chain_pathfind(
+    [
+        {&quot;method&quot;: &quot;band&quot;, &quot;a&quot;: 7, &quot;b&quot;: 3},
+        {&quot;method&quot;: &quot;bxor&quot;, &quot;a&quot;: &quot;out&quot;, &quot;b&quot;: 1},
+    ],
+    collect_trail=True,
+)
+# report[&quot;pathfind&quot;] is True
+# report[&quot;path&quot;] == &quot;vertical_pathfind_neuron&quot;
+# NEURON_LAYER holds hop footprints when slots were present</code></pre>
+<h2>Exclusive FPU clone and in-RAM lead</h2>
+<pre><code class="language-python">from livewire.exclusive_fpu import fp_mul
+from livewire.exclusive_fpu.pipes import host_write_signal_fire
+
+fp_mul(0.5, 0.6)
+host_write_signal_fire(&quot;fp_mul&quot;, 0.5, 0.6)</code></pre>
+<h2>Stack sequencer</h2>
+<pre><code class="language-python">from livewire import alu_stack_sequencer as stack
+
+stack.arm()
+stack.band(0xFF, 0x0F)
+stack.soft_mul(2.0, 3.0)
+stack.soft_then_band(2.0, 3.0, 0xF0, 0x0F)
+stack.soft_mul_inram(1.5, 2.0)</code></pre>
+<h2>Rust arm</h2>
+<pre><code class="language-python">from livewire.rust_arith_surface import arm_vertical_stack, bit_and
+
+arm_vertical_stack()
+bit_and(0b1010, 0b1100)  # 0b1000</code></pre>
+</section>
+<section id="h2h">
+<h2>H2H profile</h2>
+
+<p>Profile drawn from consolidate / cluster artifacts in  </p>
+<p><code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>.</p>
+<h2>Table law</h2>
+<ul>
+<li><strong>Rows</strong> are tests.</li>
+<li><strong>Columns</strong> are contenders.</li>
+<li><strong>Cells</strong> are median microseconds, or <code>na:&lt;reason&gt;</code> when a contender has no path for that test.</li>
+<li>Test rows are not omitted.</li>
+</ul>
+<h2>FULL_CONSOLIDATE_H2H (ALU-focused excerpt)</h2>
+<p>Median µs; 100 loops; 15 warmup. Host had CuPy available.</p>
+<div class="table-wrap"><table>
+<tr><th>test</th><th>BinArith</th><th>RustArm</th><th>ExclFPU_Arith</th><th>ALUStack</th><th>Context</th></tr>
+<tr><td>band_literal</td><td><strong>0.100</strong></td><td>na:not_bit_op</td><td>na:not_bit_op</td><td>0.400</td><td>NumPy baseline 0.800</td></tr>
+<tr><td>mixed_soft_then_band</td><td>0.300</td><td>na:not_bit_op</td><td>na:not_bit_op</td><td>0.900</td><td>FloatBit often faster on mixed</td></tr>
+<tr><td>arm_idempotent</td><td>na:not_arm_op</td><td><strong>0.100</strong></td><td>na:not_arm_op</td><td>0.400</td><td>Rust arm</td></tr>
+<tr><td>soft_float_3step</td><td>na:not_fpu_op</td><td>na:not_fpu_op</td><td>0.300</td><td>0.700</td><td>Float surface 0.200 class</td></tr>
+<tr><td>batch16_soft_mul</td><td>na:not_vec_op</td><td>na:not_vec_op</td><td><strong>0.500</strong></td><td>0.500</td><td>NumPy 0.400</td></tr>
+<tr><td>batch16_vec_mul</td><td>na:not_vec_op</td><td>na:not_vec_op</td><td><strong>0.500</strong></td><td>0.500</td><td></td></tr>
+<tr><td>batch16_soft_loop</td><td>na:not_vec_op</td><td>na:not_vec_op</td><td><strong>2.600</strong></td><td>7.300</td><td></td></tr>
+<tr><td>inram_lead_mul</td><td>na:not_lead_path</td><td>na:not_lead_path</td><td><strong>2.000</strong></td><td>2.000</td><td>InRamLead class</td></tr>
+</table></div>
+<h2>Cluster winners (Livewire, excluding CuPy)</h2>
+<p>From <code>FULL_CLUSTER_H2H_WINNERS.md</code>:</p>
+<div class="table-wrap"><table>
+<tr><th>test</th><th>winner</th><th>µs</th></tr>
+<tr><td>band_literal</td><td>BinArith</td><td>0.1</td></tr>
+<tr><td>mixed_soft_then_band</td><td>BinArith</td><td>0.1</td></tr>
+<tr><td>arm_idempotent</td><td>RustArith</td><td>0.1</td></tr>
+<tr><td>soft_float_3step</td><td>ExclFPU</td><td>0.2</td></tr>
+<tr><td>batch16_vec_mul</td><td>ExclFPU</td><td>0.5</td></tr>
+</table></div>
+<h2>Dual-runtime note</h2>
+<p><code>DUAL_RUNTIME_ANALYSIS.md</code> records <strong>PASS_INPROCESS_PYO3</strong>: Rust arm on the order of ~0.064 µs/call; Python <code>band</code> ~0.090 µs/call in that measurement class. Region leases are not part of the Rust operand path.</p>
+<h2>Correctness</h2>
+<p><code>ALU_FPU_CORRECTNESS_REPORT.md</code>: <strong>40/40</strong> passed, including in-RAM paths that assert zero SharedMemory creation on the documented soft-fire route.</p>
+<h2>Suite entry points</h2>
+<ul>
+<li><code>suite_full_consolidate_h2h.py</code></li>
+<li><code>suite_alu_fpu_correctness.py</code></li>
+</ul>
+</section>
+<section id="philosophy">
+<h2>Philosophy — Attractor vs Pathfinder</h2>
+
+<h2>Design ideas</h2>
+<p>1. <strong>A surface is a processing unit.</strong> Bit, arm, and local soft float that participate in one stack live together so composition does not pay peer-hop tax.</p>
+<p>2. <strong>The hot path is local memory.</strong> Process-local leads and operator RAM keep copy and OS shared-memory create off the winning fire path.</p>
+<p>3. <strong>Measurement admits packages.</strong> H2H and correctness are the record of what remains poured.</p>
+<p>4. <strong>The neurocompiler has two complementary patterns.</strong> One optimizes for speed; one optimizes for seeing the path.</p>
+<h2>Attractor pattern (speed)</h2>
+<p>The Attractor <strong>pulls atoms to it</strong> so they form an already-together program that can be <strong>submitted to runtime right then</strong>.</p>
+<p>On this surface that appears as <code>compile_attract</code> → callable tape → <code>fire_tape</code>, wrapped by <code>chain_attract</code> / <code>product_chain</code>. Rich returns describe coalescence by attraction and <code>pathfind=False</code>.</p>
+<h2>Pathfinder pattern (debug, reflection, interoception)</h2>
+<p>The Pathfinder <strong>traverses the opstring quickly on the surface to plot jumps</strong> so the CPU can <strong>assemble the atoms and submit to runtime</strong> with an inspectable trail.</p>
+<p>On this surface that appears as <code>chain_pathfind</code>: instruction expansion, neuron-slot writes into <code>NEURON_LAYER</code>, timed results, <code>pathfind=True</code>. It is an explicit API, not the silent product bind.</p>
+<h2>Distinction</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>Attractor</th><th>Pathfinder</th></tr>
+<tr><td>Purpose</td><td>Speed</td><td>Debugging, runtime reflection, interoceptive reasoning</td></tr>
+<tr><td>Motion</td><td>Pull atoms into a together program</td><td>Traverse opstring; plot jumps</td></tr>
+<tr><td>Submission</td><td>Immediate tape fire</td><td>Assemble with recorded hops, then submit</td></tr>
+<tr><td>Product default</td><td>Yes (<code>product_chain = chain_attract</code>)</td><td>No (explicit call)</td></tr>
+</table></div>
+<p>These patterns are siblings, not substitutes. Speed work uses attractor geometry; reflective work uses pathfinder geometry.</p>
+</section>
+
+<section id="grid-symmetry">
+<h2>Grid symmetry — ALU and FPU dual embedding</h2>
+<p>Each surface embeds the other. The Arithmetic Surface hosts an FPU clone; the Floating Surface hosts an ALU clone. In DAGNES terms they are the same kind of networked grid cell—runtime-ready program atoms under Hilbert routing—distinguished by <em>where</em> they sit on the grid and which atom class the local Attractor neuron is biased to pull first.</p>
+<p>On the Arithmetic Surface the Attractor neuron is positioned so that <strong>integer and bitwise arithmetic</strong> are pulled into memory first (fastest attractor match to the received opstring). Soft-float atoms remain available via the owned exclusive-FPU clone, but they are not the first pull.</p>
+<p>Symmetrically, the Floating Surface carries a local ALU (float_bit_alu). The packages are dual embeddings of the same DAGNES idea; only the home cell on the grid—and therefore which atom class the Attractor pulls first—differs.</p>
+<p>Hilbert find and JUMP stamps resolve destination neuron coordinates in activation space for CPU-resident routing. Relative to an exhaustive walk of the local neuron neighborhood, a successful stamp is estimated at <strong>fractions of a nanosecond to about 1&nbsp;ns</strong> of incremental routing work (order-of-magnitude estimate for the geometry step itself). Avoiding a wrong-surface or IPC detour saves far more, as measured below.</p>
+<h3>Estimated savings scale (nanoseconds)</h3>
+<p>Conversions use consolidate/cluster H2H median times (µs × 1000 = ns). Values are rounded to 0.1&nbsp;ns where the source resolution supports it; cross-surface mailbox/SHM rows show the cost of leaving the local RAM chart.</p>
+<div class="table-wrap"><table>
+<tr><th>Comparison</th><th>Faster path</th><th>Slower / alternate</th><th>Estimated savings</th></tr>
+<tr><td>Preferred bit atom (local attractor pull)</td><td>BinArith / FloatBit band ≈ 100.0&nbsp;ns</td><td>—</td><td>baseline local pull</td></tr>
+<tr><td>Preferred soft-float atom (float-homed attractor)</td><td>Float / ExclFPU soft_float_3step ≈ 200.0&nbsp;ns</td><td>Same soft via ALUStack ≈ 700.0&nbsp;ns</td><td>≈ <strong>500.0&nbsp;ns</strong> when float is first pull vs integer-homed stack sequencing</td></tr>
+<tr><td>Mixed soft-then-band</td><td>FloatBit ≈ 200.0&nbsp;ns</td><td>ALUStack ≈ 900.0&nbsp;ns</td><td>≈ <strong>700.0&nbsp;ns</strong> when the grid home matches the mix</td></tr>
+<tr><td>batch16 soft loop</td><td>ExclFPU / Float ≈ 2600.0&nbsp;ns</td><td>ALUStack ≈ 7300.0&nbsp;ns</td><td>≈ <strong>4700.0&nbsp;ns</strong> float-homed vs integer-homed stack loop</td></tr>
+<tr><td>Local soft vs soft_then_mailbox</td><td>Local soft ≈ 200.0&nbsp;ns</td><td>Mailbox path ≈ 11000.0&nbsp;ns</td><td>≈ <strong>10800.0&nbsp;ns</strong> staying on-surface in RAM</td></tr>
+<tr><td>Local soft vs soft_then_shm</td><td>Local soft ≈ 200.0&nbsp;ns</td><td>SHM path ≈ 15650.0&nbsp;ns</td><td>≈ <strong>15450.0&nbsp;ns</strong> avoiding OS shared-memory detour</td></tr>
+<tr><td>Hilbert JUMP vs exhaustive neuron walk (estimate)</td><td>Successful find+JUMP</td><td>Linear neighborhood search</td><td>≈ <strong>0.1–1.0&nbsp;ns</strong> per successful route stamp (geometry increment; not a full H2H wall row)</td></tr>
+</table></div>
+<p>Reading the table as grid law: place the Attractor where the dominant arithmetic lives (integer on ALU, floating-point on FPU), keep the other unit as a local clone, and Hilbert routing plus Attractor pull keep execution in RAM. The largest measured savings are thousands of nanoseconds when a peer mailbox/SHM hop is avoided; the Hilbert stamp itself is the sub-nanosecond-to-nanosecond accelerator on top of that placement.</p>
+<p>Source artifacts: <code>FULL_CONSOLIDATE_H2H</code>, <code>FULL_CLUSTER_H2H_WINNERS</code> under <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>.</p>
+</section>
+
+
+<section id="memory-lease-gateway">
+<h2>Memory lease gateway</h2>
+<p>Both Arithmetic and Floating surfaces sit behind the same <strong>memory lease gateway</strong> pattern in DAGNES. The gateway is the ingress that attaches peers to Memory <em>region leases</em>—opaque descriptors for a leased addressable region—not a bus that carries hot operands on every fire.</p>
+<p><strong>Yes — the memory lease gateway is the interface to these surfaces</strong> on the Memory fabric: it is how Arithmetic and Floating (and their dual-embedded clones) are attached, authorized, and addressed as leased regions in DAGNES. Atom APIs and Attractor/Pathfinder fire are the execution face <em>on</em> the surface once that interface has placed the local chart in reach; they are not a second, competing gateway.</p>
+
+<h3>What the gateway is</h3>
+<p>A <strong>Memory lease</strong> is a time-bounded, peer-scoped grant to a region (capacity, mode, epoch, attachers). Central / gateway dispatch records who may RESERVE, ATTACH, TOUCH, READ/WRITE, COMMIT, or RELEASE that region. The lease document answers <em>who may touch which region</em>; it does not, on the product path, replace process-local atom evaluation.</p>
+
+<h3>How it relates to fire</h3>
+<ol>
+<li><strong>Attach (metadata).</strong> A caller may obtain or refresh a lease descriptor through the gateway so peers agree on region identity and epoch.</li>
+<li><strong>Lead / local chart.</strong> For same-process stacks, operands are written into the process-local chart—operator RAM and/or <code>_InRamLead</code>—addressed for CPU-resident fire.</li>
+<li><strong>Attractor submit.</strong> Hilbert find + JUMP and the Attractor neuron pull opstring-matching atoms into that local memory and submit to runtime (zero-lookup relative to grid search).</li>
+<li><strong>Lease opacity.</strong> The lease descriptor is not handed to Rust as an operand channel; soft and bit atoms do not require a region READ of the full corpus on each warm fire.</li>
+</ol>
+
+<h3>Dual role: hot vs idle</h3>
+<p>Hot search/fire prefers <code>from_ram</code> / in-process buffers (pour_ms and lease hex-READ taxes stay off the winning path). Idle or optimize roles may refresh witnesses or operator documents through slower channels. That dual role keeps the gateway useful for attach and capacity without making SharedMemory or lease hex I/O the product evaluator.</p>
+
+<h3>When a lease is on the path vs off it</h3>
+<div class="table-wrap"><table>
+<tr><th>Situation</th><th>Lease gateway role</th><th>Hot path</th></tr>
+<tr><td>Same-process ALU/FPU stack fire</td><td>Optional attach / descriptor only</td><td><code>_InRamLead</code> / local callables / Attractor tape</td></tr>
+<tr><td>Operator warm (vertical stack)</td><td>Lease attach may appear as metadata while operators materialize in RAM</td><td>Callable dispatch from armed <code>VERTICAL_STACK</code> / soft ops</td></tr>
+<tr><td>Cross-peer region share</td><td>RESERVE / ATTACH / epoch on Memory region lease</td><td>Still prefer local charts for evaluation; region I/O is transport, not attractor geometry</td></tr>
+<tr><td>Rust arm (in-process PyO3)</td><td>No region lease as Rust operand bus</td><td>In-process call; optional private fence buffer</td></tr>
+</table></div>
+
+<h3>Surface-specific note</h3>
+<p class="surface-note">On the Arithmetic Surface, integer/bit atoms and the exclusive-FPU clone fire through local charts. Gateway Memory leases may appear when warming operator RAM or when a peer attaches, but band/arm/soft product fire does not stream operands through lease READ/WRITE on each call.</p>
+
+<p>Together with grid symmetry (ALU embeds FPU; FPU embeds ALU), the memory lease gateway is the shared authorization/attach façade. Placement on the grid sets which atom class the Attractor pulls first; the gateway does not change that preference—it only gates who may attach to which Memory region when a lease is required.</p>
+</section>
+
+<footer class="note">
+  Documentation only — descriptive reference for what the surface is and how it works.
+  Measurement artifacts: <code>Wet/output/_agent_os_minimal/arith_logos_profile/</code>.
+</footer>
+</main>
+</div>
+</body>
+</html>

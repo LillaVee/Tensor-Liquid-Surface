@@ -1,0 +1,50 @@
+"""Bin-Arith Liquid Surface ? bitwise integer ALU (not ternary, not bool)."""
+from livewire.bin_arith_surface.bitwise import (
+    band,
+    bits_from_int,
+    bnot8,
+    bor,
+    bxor,
+    full_adder,
+    half_adder,
+    int_from_bits,
+    mul_shift_add,
+    ripple_add,
+    shl,
+    shr,
+)
+from livewire.bin_arith_surface.config import LEASE_PEER, MEMORY_RADIX, PRODUCT_CHAIN_MODE, SURFACE_NAME, SURFACE_PORT
+from livewire.bin_arith_surface.vertical_fire import (
+    arm_vertical_stack,
+    chain_attract,
+    chain_pathfind,
+    ensure_operators_warm,
+    product_chain,
+    warm_vertical_apply,
+)
+
+__all__ = [
+    "SURFACE_NAME",
+    "SURFACE_PORT",
+    "MEMORY_RADIX",
+    "LEASE_PEER",
+    "PRODUCT_CHAIN_MODE",
+    "band",
+    "bor",
+    "bxor",
+    "bnot8",
+    "shl",
+    "shr",
+    "half_adder",
+    "full_adder",
+    "ripple_add",
+    "bits_from_int",
+    "int_from_bits",
+    "mul_shift_add",
+    "ensure_operators_warm",
+    "arm_vertical_stack",
+    "chain_attract",
+    "chain_pathfind",
+    "product_chain",
+    "warm_vertical_apply",
+]
