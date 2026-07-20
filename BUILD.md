@@ -34,6 +34,38 @@ rem or: maturin build --release -o dist
 
 Requires Rust + MSVC. GPU kernels need a usable NVIDIA driver at runtime (not at pure host-build time for all targets).
 
+### Linux (CPU only)
+
+The same crate builds on Linux x86_64 with a current stable Rust (≥ 1.77 for the pyo3 0.23
+dependency tree):
+
+```sh
+cd livewire/exclusive_tu/compiled_gemm/native
+pip install "maturin>=1.4,<2"
+maturin build --release
+# wheel lands in target/wheels/
+```
+
+Verify against NumPy from the repo root:
+
+```sh
+pip install numpy livewire/exclusive_tu/compiled_gemm/native/target/wheels/tu_gemm-*.whl
+python tests/test_linux_parity.py
+```
+
+Honest limits on Linux today:
+
+- **CPU only.** The CUDA lane binds the driver via `LoadLibraryA`/`GetProcAddress`
+  (Windows-only); on Linux `cuda_available()` returns `False` and `cuda_boot` reports
+  "windows-only driver binding in this build". A Linux GPU path would need `dlopen`/`dlsym`.
+- **`ternary_alu` stays Windows-only** (prebuilt cp312 `.pyd`, no native sources in-tree),
+  so the full H2H harness does not run on Linux.
+- A plain `maturin build` wheel matches the build host's glibc; for redistributable
+  manylinux wheels, build in a manylinux container or with `maturin build --release --zig`.
+
+CI coverage: `.github/workflows/linux-build.yml` builds the wheel on `ubuntu-latest`, runs
+the parity test, and uploads the wheel as an artifact.
+
 ## Build / pack `ternary_alu` (owned)
 
 Current tree ships a **prebuilt** `ternary_alu.cp312-win_amd64.pyd` under `owned/ternary_alu/ternary_alu/`.

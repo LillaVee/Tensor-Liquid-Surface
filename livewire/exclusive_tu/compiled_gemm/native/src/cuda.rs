@@ -89,6 +89,7 @@ fn slot() -> &'static Mutex<Option<Cuda>> {
     CUDA.get_or_init(|| Mutex::new(None))
 }
 
+#[cfg(windows)]
 unsafe fn sym(lib: *mut c_void, name: &str) -> Result<*mut c_void, String> {
     let cname = std::ffi::CString::new(name).unwrap();
     let p = GetProcAddress(lib, cname.as_ptr());
