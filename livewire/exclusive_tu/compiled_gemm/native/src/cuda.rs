@@ -10,6 +10,9 @@
 //! and zero-filled once, so the register-blocked kernel needs no bounds branches (padded rows/
 //! cols carry zeros). Downloads strip the padding.
 
+// Driver types and the boot machinery are only referenced from #[cfg(windows)] code.
+#![cfg_attr(not(windows), allow(dead_code, unused_mut))]
+
 use std::ffi::c_void;
 use std::os::raw::{c_char, c_int, c_uint};
 use std::sync::{Mutex, OnceLock};
@@ -89,6 +92,7 @@ fn slot() -> &'static Mutex<Option<Cuda>> {
     CUDA.get_or_init(|| Mutex::new(None))
 }
 
+#[cfg(windows)]
 unsafe fn sym(lib: *mut c_void, name: &str) -> Result<*mut c_void, String> {
     let cname = std::ffi::CString::new(name).unwrap();
     let p = GetProcAddress(lib, cname.as_ptr());
