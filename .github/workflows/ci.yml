@@ -16,7 +16,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install NumPy + ternary_alu wheel + API
+      - name: Cache tu_gemm Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            livewire/exclusive_tu/compiled_gemm/native/target
+          key: tu-gemm-win-${{ runner.os }}-cp312-${{ hashFiles('livewire/exclusive_tu/compiled_gemm/native/Cargo.lock', 'livewire/exclusive_tu/compiled_gemm/native/Cargo.toml', 'livewire/exclusive_tu/compiled_gemm/native/pyproject.toml', 'livewire/exclusive_tu/compiled_gemm/native/src/**', 'livewire/exclusive_tu/compiled_gemm/native/cuda/**') }}
+          restore-keys: |
+            tu-gemm-win-${{ runner.os }}-cp312-
+
+      - name: Install NumPy + ternary_alu wheel + tu_gemm + API
         shell: pwsh
         run: |
           python -m pip install --upgrade pip wheel
@@ -24,15 +35,26 @@ jobs:
           $tw = Get-ChildItem -Path wheels -Filter "ternary_alu-*.whl" | Select-Object -First 1
           if (-not $tw) { throw "missing wheels/ternary_alu-*.whl" }
           python -m pip install --force-reinstall $tw.FullName
-          $gw = Get-ChildItem -Path "livewire/exclusive_tu/compiled_gemm/native/dist" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $gw) {
-            Write-Host "No prebuilt tu_gemm wheel in native/dist (dir is gitignored); building from source"
-            python -m pip install "maturin>=1.4,<2"
-            Push-Location livewire/exclusive_tu/compiled_gemm/native
-            maturin build --release -i python
-            Pop-Location
-            $gw = Get-ChildItem -Path "livewire/exclusive_tu/compiled_gemm/native/target/wheels" -Filter "tu_gemm-*.whl" | Select-Object -First 1
-            if (-not $gw) { throw "tu_gemm source build produced no wheel" }
+
+          $native = "livewire/exclusive_tu/compiled_gemm/native"
+          $gw = Get-ChildItem -Path "$native/dist" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($gw) {
+            Write-Host "Using checked-in prebuilt wheel: $($gw.FullName)"
+          } else {
+            $gw = Get-ChildItem -Path "$native/target/wheels" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($gw) {
+              Write-Host "Using cached wheel (native sources unchanged): $($gw.FullName)"
+            } else {
+              Write-Host "No prebuilt/cached wheel; building tu_gemm from source"
+              rustup update stable
+              rustc --version
+              python -m pip install "maturin>=1.4,<2"
+              Push-Location $native
+              maturin build --release -i python3.12
+              Pop-Location
+              $gw = Get-ChildItem -Path "$native/target/wheels" -Filter "tu_gemm-*.whl" | Select-Object -First 1
+              if (-not $gw) { throw "tu_gemm source build produced no wheel" }
+            }
           }
           python -m pip install --force-reinstall $gw.FullName
           python -m pip install -e API

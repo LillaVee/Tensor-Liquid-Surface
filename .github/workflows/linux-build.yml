@@ -16,16 +16,34 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Cache tu_gemm Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            livewire/exclusive_tu/compiled_gemm/native/target
+          key: tu-gemm-linux-${{ runner.os }}-cp312-${{ hashFiles('livewire/exclusive_tu/compiled_gemm/native/Cargo.lock', 'livewire/exclusive_tu/compiled_gemm/native/Cargo.toml', 'livewire/exclusive_tu/compiled_gemm/native/pyproject.toml', 'livewire/exclusive_tu/compiled_gemm/native/src/**', 'livewire/exclusive_tu/compiled_gemm/native/cuda/**') }}
+          restore-keys: |
+            tu-gemm-linux-${{ runner.os }}-cp312-
+
       - name: Rust stable
         run: |
           rustup update stable
           rustc --version
 
-      - name: Build tu_gemm wheel
+      - name: Build tu_gemm wheel (skip if cache already has one)
         working-directory: livewire/exclusive_tu/compiled_gemm/native
         run: |
-          python -m pip install --upgrade pip "maturin>=1.4,<2"
-          maturin build --release -i python3.12
+          shopt -s nullglob
+          wheels=(target/wheels/tu_gemm-*.whl)
+          if [ ${#wheels[@]} -gt 0 ]; then
+            echo "Reusing cached wheel: ${wheels[0]}"
+          else
+            echo "No cached wheel; building from source"
+            python -m pip install --upgrade pip "maturin>=1.4,<2"
+            maturin build --release -i python3.12
+          fi
 
       - name: Install wheel + NumPy parity test
         run: |

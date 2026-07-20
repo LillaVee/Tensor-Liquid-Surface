@@ -43,3 +43,7 @@ API/**/*.egg-info/
 # Optional local caches (host-specific; regenerate via full-h2h --rescan*)
 # Uncomment if you do not want to ship thermal profiles:
 # livewire/exclusive_tu/data/thermal_profile.json
+
+# Checked-in Windows tu_gemm wheel for CI (native/dist is otherwise ignored)
+!livewire/exclusive_tu/compiled_gemm/native/dist/
+!livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-*-cp312-*-win_amd64.whl
