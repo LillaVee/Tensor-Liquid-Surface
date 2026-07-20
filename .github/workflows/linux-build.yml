@@ -25,7 +25,7 @@ jobs:
         working-directory: livewire/exclusive_tu/compiled_gemm/native
         run: |
           python -m pip install --upgrade pip "maturin>=1.4,<2"
-          maturin build --release
+          maturin build --release -i python3.12
 
       - name: Install wheel + NumPy parity test
         run: |

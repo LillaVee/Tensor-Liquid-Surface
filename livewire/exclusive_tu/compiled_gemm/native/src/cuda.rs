@@ -10,6 +10,9 @@
 //! and zero-filled once, so the register-blocked kernel needs no bounds branches (padded rows/
 //! cols carry zeros). Downloads strip the padding.
 
+// Driver types and the boot machinery are only referenced from #[cfg(windows)] code.
+#![cfg_attr(not(windows), allow(dead_code, unused_mut))]
+
 use std::ffi::c_void;
 use std::os::raw::{c_char, c_int, c_uint};
 use std::sync::{Mutex, OnceLock};
