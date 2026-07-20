@@ -25,11 +25,16 @@ jobs:
           if (-not $tw) { throw "missing wheels/ternary_alu-*.whl" }
           python -m pip install --force-reinstall $tw.FullName
           $gw = Get-ChildItem -Path "livewire/exclusive_tu/compiled_gemm/native/dist" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($gw) {
-            python -m pip install --force-reinstall $gw.FullName
-          } else {
-            Write-Host "WARNING: no prebuilt tu_gemm wheel; API smoke may fail without native module"
+          if (-not $gw) {
+            Write-Host "No prebuilt tu_gemm wheel in native/dist (dir is gitignored); building from source"
+            python -m pip install "maturin>=1.4,<2"
+            Push-Location livewire/exclusive_tu/compiled_gemm/native
+            maturin build --release -i python
+            Pop-Location
+            $gw = Get-ChildItem -Path "livewire/exclusive_tu/compiled_gemm/native/target/wheels" -Filter "tu_gemm-*.whl" | Select-Object -First 1
+            if (-not $gw) { throw "tu_gemm source build produced no wheel" }
           }
+          python -m pip install --force-reinstall $gw.FullName
           python -m pip install -e API
 
       - name: API smoke matmul
