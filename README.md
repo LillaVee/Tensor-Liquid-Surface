@@ -18,6 +18,7 @@ In-tree HTML: [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
 - Manual updates: Charge Windows/Linux Raybeam names with shared `atomizer` command; BUILD/install path-law honesty.
 - CI: `ship/**` branch pushes run `ci` + `linux-build`; Linux NumPy parity test restored.
 - Linux manylinux wheels checked in (`tu_gemm` + `ternary_alu`); installer prefers them in-tree.
+- Atomizer **source** nest `Livewire Atomizer Liquid Surface/` (open-source; build with cargo).
 - Note: 2026-07-20 malfunctioning agent under Agent OS — damage contained; some lab artifacts were late to promote — see [`PATCH_NOTES.md`](PATCH_NOTES.md).
 
 Full notes: [`PATCH_NOTES.md`](PATCH_NOTES.md).
@@ -96,6 +97,12 @@ This tree includes mirrors of:
 - [`Livewire Vector Liquid Surface/`](Livewire%20Vector%20Liquid%20Surface/) (nested VPU bind target)
 - [`Livewire Arithmetic Surface/`](Livewire%20Arithmetic%20Surface/)
 - [`Livefire Floating Surface/`](Livefire%20Floating%20Surface/)
+- [`Livewire Atomizer Liquid Surface/`](Livewire%20Atomizer%20Liquid%20Surface/) — Atomizer / Raybeam **source** (`atomizer/` crate)
+
+## Open-source native sources
+
+- **ALU:** `owned/ternary_alu/` (`src/lib.rs`, Cargo/maturin) + Windows/Linux wheels under `wheels/`
+- **Atomizer:** `Livewire Atomizer Liquid Surface/atomizer/` (shared bin `atomizer`; stage Raybeam names via `scripts/stage_raybeam_bins.*`)
 
 ## License
 

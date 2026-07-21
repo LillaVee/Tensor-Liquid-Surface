@@ -13,6 +13,7 @@
   `tu_gemm-…-manylinux_2_34_x86_64.whl` under `livewire/.../native/dist/` and  
   `ternary_alu-…-manylinux_2_34_x86_64.whl` under `wheels/`.  
   Linux installer prefers these in-tree manylinux wheels before a source build.
+- **Atomizer source** under `Livewire Atomizer Liquid Surface/` (Rust crate `atomizer/`, Raybeam stage scripts) — open-source tree; product names Charge Windows/Linux Raybeam with shared command `atomizer`.
 
 ## Changed
 
@@ -38,7 +39,7 @@ We will do better: no invented GitHub mutations, explicit double confirmation be
 
 ## Out of this patch
 
-- Atomizer crate tree (sibling surface; not this Tensor repo).
 - Experimental lab harnesses (`.venv`, H2H data scripts hardcoding `h2h_linux_data`, agent debug logs, example dumps) — stay in Experimental.
+- Prebuilt Atomizer / Raybeam executables (build from `Livewire Atomizer Liquid Surface/atomizer` via cargo; stage with `scripts/stage_raybeam_bins.*`).
 - Bare-metal non-WSL GPU proof matrix beyond the checked-in manylinux + `libcuda` bind.
 - Renaming or rebuilding the checked-in Windows wheels solely to match the 1.1.0 API version string.
