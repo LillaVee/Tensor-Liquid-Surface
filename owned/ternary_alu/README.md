@@ -7,24 +7,24 @@ Harford ternary verdict calculator used by Tensor Surface H2H / thermal grading.
 License: LicenseRef-Harford-Tensor-Surface — see project-root `LICENSE` / `NOTICE`.  
 Attribution: © 2026 Jeremy Harford & Lilian Harford
 
-## Binary status
+## Dual story (source + Windows wheel)
 
-This package currently ships a prebuilt extension:
-
-`ternary_alu/ternary_alu.cp312-win_amd64.pyd`
-
-At vendoring/release prep, **no** `ternary_alu` Rust/C sources were found under
-`Livewire Arithmetic Surface` (or elsewhere in the Wet tree outside this owned package).
-If native sources are restored later, place them under this folder and extend [`BUILD.md`](../../BUILD.md).
-
-## Wheel
+**Compile source (restored):** Rust / maturin under this folder (`Cargo.toml`, `src/lib.rs`, `pyproject.toml`).
 
 ```bat
+cd owned\ternary_alu
+pip install "maturin>=1.4,<2"
+maturin develop --release
+rem or: maturin build --release -o ..\..\wheels
+```
+
+On Linux, build the same way (Python 3.12 recommended). Do not install a Windows `.pyd` onto Linux.
+
+**Public-facing Windows artifact (kept):** pack / install via `wheels/ternary_alu-*.whl` and `build_wheel.cmd` until you rebuild wheels from the Rust sources above. The installer may still prefer the checked-in wheel on Windows.
+
+```bat
+cd owned\ternary_alu
 build_wheel.cmd
 ```
 
-Writes `../../wheels/ternary_alu-*.whl`. The wheel tag may read `py3-none-any` while still embedding the **cp312/win_amd64** `.pyd` — treat the extension ABI as the real matrix.
-
-## Source re-hunt (2026-07-19)
-
-A second search of the Wet tree (excluding backups) found **no** `ternary_alu` Rust/C sources—only this owned binary package and the `wheels/ternary_alu-1.0.0-*.whl` artifact. Ship remains binary-wheel-first for Windows cp312 until sources are restored here.
+Writes `../../wheels/ternary_alu-*.whl`.
