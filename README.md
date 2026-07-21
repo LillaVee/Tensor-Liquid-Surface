@@ -2,14 +2,33 @@
 
 Tensor / matrix unit for the Livewire liquid-surface stack: routed GEMM and elementwise paths, optional GPU residency, and a public Python API (`tensor_surface`).
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Attribution (required for all uses):** © 2026 Jeremy Harford & Lilian Harford
+
+**Documentation (GitHub Pages):** https://lillavee.github.io/Tensor-Liquid-Surface/  
+Also: https://lillavee.github.io/Tensor-Liquid-Surface/TENSOR_DOCUMENTATION.html  
+In-tree HTML: [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
+
+## Recent patch notes (1.1.0)
+
+- Linux installer `install/install_tensor_surface.sh` (absolute `--root` by default; `--allow-relative-paths` opt-in).
+- `ternary_alu` Rust compile sources beside the Windows wheel (`owned/ternary_alu/src`, Cargo/maturin path).
+- `cuda.rs` — Windows `nvcuda` + Linux `libcuda` / `dlopen` (WSL-aware).
+- Beginner CLI: `tensor` / `tls` / `TENSOR.cmd` (menu, smoke, status, demo, docs, bench, calc).
+- Manual updates: Charge Windows/Linux Raybeam names with shared `atomizer` command; BUILD/install path-law honesty.
+- CI: `ship/**` branch pushes run `ci` + `linux-build`; Linux NumPy parity test restored.
+- Linux manylinux wheels checked in (`tu_gemm` + `ternary_alu`); installer prefers them in-tree.
+- Note: 2026-07-20 malfunctioning agent under Agent OS — damage contained; some lab artifacts were late to promote — see [`PATCH_NOTES.md`](PATCH_NOTES.md).
+
+Full notes: [`PATCH_NOTES.md`](PATCH_NOTES.md).
 
 ## Install
 
 **One-click production install (Windows):** double-click [`INSTALL.cmd`](INSTALL.cmd) at the project root (or run [`install/install_tensor_surface.cmd`](install/install_tensor_surface.cmd)).
 
 That copies into `%LOCALAPPDATA%\Wet\TensorSurface\`, sets up a venv, installs dependencies (`NumPy`, `tu_gemm`, owned `ternary_alu`, the `tensor_surface` API), registers `full-h2h` on your user PATH, and runs a tiny API smoke matmul. The development clone is left as-is.
+
+**Linux:** see [`install/install_tensor_surface.sh`](install/install_tensor_surface.sh) and [`install/README.md`](install/README.md).
 
 **Dev API:** from this repo root:
 
@@ -23,11 +42,11 @@ Put this root on `PYTHONPATH`, or set `WET_TENSOR_ROOT`. Marker file: `.tensor_s
 
 | Component | Prebuilt in-tree | Rebuild |
 |---|---|---|
-| `tu_gemm` | **Windows amd64 + CPython 3.12** wheel under `livewire/exclusive_tu/compiled_gemm/native/dist/` | Rust + MSVC + maturin — see [`BUILD.md`](BUILD.md) |
-| `ternary_alu` | Wheel under `wheels/` embedding **`cp312` / `win_amd64` `.pyd`** | Pack with `owned/ternary_alu/build_wheel.cmd`; native sources not currently in-tree |
-| `tensor_surface` API | Pure Python (`API/`) | `pip install -e API` |
+| `tu_gemm` | **Windows** `…win_amd64.whl` **and Linux** `…manylinux_2_34_x86_64.whl` under `livewire/.../native/dist/` | Rust + maturin — see [`BUILD.md`](BUILD.md) |
+| `ternary_alu` | **Windows** `wheels/*py3-none-any*.whl` (win `.pyd`) **and Linux** `wheels/*manylinux_2_34_x86_64.whl` | Sources in `owned/ternary_alu/`; pack with `build_wheel.cmd` / maturin |
+| `tensor_surface` API | Pure Python (`API/`) — package version **1.1.0** | `pip install -e API` |
 
-Checked-in `tu_gemm` wheel: **`tu_gemm-1.0.0-cp312-cp312-win_amd64.whl`** (Windows amd64 / CPython 3.12).
+Native wheel filenames still say **1.0.0**; API/docs version is **1.1.0**.
 
 Other platforms need a source build (or additional wheels). GPU seats need a host NVIDIA driver (not redistributed).
 
@@ -55,7 +74,7 @@ Same entry points: `python -m tensor_surface …` and `tls …`.
 import numpy as np
 import tensor_surface as ts
 
-print(ts.__version__)  # 1.0.0
+print(ts.__version__)  # 1.1.0
 tu = ts.boot()
 a = np.random.randn(256, 256).astype(np.float32)
 b = np.random.randn(256, 256).astype(np.float32)
@@ -64,13 +83,11 @@ print(tu.status())
 tu.close()
 ```
 
-## Documentation
+## More docs
 
-- **Web manual (current):** https://lillavee.github.io/Tensor-Liquid-Surface/  
-  Also: https://lillavee.github.io/Tensor-Liquid-Surface/TENSOR_DOCUMENTATION.html
-- In-tree HTML (this checkout): [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
 - Build notes: [`BUILD.md`](BUILD.md)
 - Agent/root notes: [`AGENTS.md`](AGENTS.md)
+- Patch notes: [`PATCH_NOTES.md`](PATCH_NOTES.md)
 
 ## Vendored nests
 
@@ -86,6 +103,7 @@ Harford Tensor Surface License — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 
 ## CI / docs site
 
-- GitHub Actions CI (Windows + CPython 3.12): `.github/workflows/ci.yml` — installs wheels + API and runs `API/tests/test_smoke_matmul.py`.
+- GitHub Actions CI (Windows + CPython 3.12): `.github/workflows/ci.yml` — also runs on `ship/**` pushes; installs wheels + API and runs `API/tests/test_smoke_matmul.py`.
+- Linux build: `.github/workflows/linux-build.yml` — `ubuntu-latest` wheel + NumPy parity (`tests/test_linux_parity.py`); also on `ship/**`.
 - GitHub Pages: `.github/workflows/pages.yml` — publishes the current manual to https://lillavee.github.io/Tensor-Liquid-Surface/ (tracks `main` on the public Tensor repo).
-- Release tag: create `v1.0.0` **after** the initial commit (not done in-tree until you commit).
+- Release tag: create `v1.1.0` when you cut the release (not automatic).

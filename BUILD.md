@@ -1,7 +1,7 @@
 # How to build — Livewire Tensor Liquid Surface
 
 **Attribution:** © 2026 Jeremy Harford & Lilian Harford  
-**Version:** 1.0.0
+**Version:** 1.1.0 (API/docs; checked-in wheel filenames may still read 1.0.0)
 
 ## Prerequisites
 
@@ -21,7 +21,11 @@ Checked-in / installer-preferred binaries today:
 | `livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-*-cp312-cp312-win_amd64.whl` | Windows amd64 | **cp312 only** | Own CUDA/host GEMM |
 | `wheels/ternary_alu-*-py3-none-any.whl` | Windows amd64 | embeds **cp312/win** extension | Tag may say `py3-none-any`; ABI is win cp312 |
 
-**Linux:** no checked-in manylinux matrix in this tree by default — **build from source** (below), or `pip install` matching manylinux wheels you built/placed (e.g. via `install/install_tensor_surface.sh --wheels-dir`). Do not install Windows `.pyd` / `win_amd64` wheels on Linux.
+**Linux (checked-in):**  
+- `livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-1.0.0-cp312-cp312-manylinux_2_34_x86_64.whl`  
+- `wheels/ternary_alu-1.0.0-cp312-cp312-manylinux_2_34_x86_64.whl`  
+
+Lifted from `Experimental/h2h_linux/wheels` (2026-07-20). You may still **build from source** (below) or pass `--wheels-dir` to `install/install_tensor_surface.sh`. Do not install Windows `.pyd` / `win_amd64` wheels on Linux.
 
 ## Build `tu_gemm` (native)
 

@@ -116,22 +116,32 @@ python -m pip install -U pip
 python -m pip install numpy "maturin>=1.4,<2"
 python -m pip install -e API
 
+shopt -s nullglob
 if [[ -n "$WHEELS_DIR" ]]; then
-  shopt -s nullglob
   TU=( "$WHEELS_DIR"/tu_gemm-*-manylinux*.whl )
   TA=( "$WHEELS_DIR"/ternary_alu-*-manylinux*.whl )
-  shopt -u nullglob
   [[ ${#TU[@]} -gt 0 && ${#TA[@]} -gt 0 ]] || fail "Missing manylinux wheels in $WHEELS_DIR" \
-    "Provide tu_gemm and ternary_alu manylinux wheels, or omit --wheels-dir to build from source."
+    "Provide tu_gemm and ternary_alu manylinux wheels, or omit --wheels-dir to use in-tree wheels / source build."
+  echo "Installing manylinux wheels from --wheels-dir: ${TU[0]} ; ${TA[0]}"
   python -m pip install --force-reinstall "${TU[0]}" "${TA[0]}"
 else
-  [[ -d "$ROOT/livewire/exclusive_tu/compiled_gemm/native" ]] || fail "Missing compiled_gemm/native" \
-    "Use a full Tensor tree or pass --wheels-dir."
-  [[ -f "$ROOT/owned/ternary_alu/Cargo.toml" ]] || fail "Missing owned/ternary_alu Rust sources" \
-    "Linux needs Rust sources or a manylinux ternary_alu wheel."
-  ( cd "$ROOT/livewire/exclusive_tu/compiled_gemm/native" && maturin develop --release )
-  ( cd "$ROOT/owned/ternary_alu" && maturin develop --release )
+  # Prefer checked-in manylinux wheels next to the Windows artifacts.
+  TU=( "$ROOT"/livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-*-manylinux*.whl )
+  TA=( "$ROOT"/wheels/ternary_alu-*-manylinux*.whl )
+  if [[ ${#TU[@]} -gt 0 && ${#TA[@]} -gt 0 ]]; then
+    echo "Installing checked-in manylinux wheels: ${TU[0]} ; ${TA[0]}"
+    python -m pip install --force-reinstall "${TU[0]}" "${TA[0]}"
+  else
+    [[ -d "$ROOT/livewire/exclusive_tu/compiled_gemm/native" ]] || fail "Missing compiled_gemm/native" \
+      "Use a full Tensor tree or pass --wheels-dir."
+    [[ -f "$ROOT/owned/ternary_alu/Cargo.toml" ]] || fail "Missing owned/ternary_alu Rust sources" \
+      "Linux needs Rust sources, checked-in manylinux wheels, or --wheels-dir."
+    echo "No in-tree manylinux wheels found; building from source (maturin)."
+    ( cd "$ROOT/livewire/exclusive_tu/compiled_gemm/native" && maturin develop --release )
+    ( cd "$ROOT/owned/ternary_alu" && maturin develop --release )
+  fi
 fi
+shopt -u nullglob
 
 if [[ "$SKIP_SMOKE" -eq 0 ]]; then
   python -c "import tensor_surface as ts; tu=ts.boot(); print(ts.attribution()); tu.close()"

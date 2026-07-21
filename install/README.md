@@ -33,16 +33,27 @@ Default smoke: API tiny matmul (not full-H2H).
 ./install/install_tensor_surface.sh --root /absolute/path/to/TensorSurface
 ```
 
+### Checked-in manylinux wheels (default install path)
+
+When present, the installer **prefers** these over a source build:
+
+- `livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-*-manylinux*.whl`
+- `wheels/ternary_alu-*-manylinux*.whl`
+
+Override with `--wheels-dir /absolute/path` (both packages required there). If neither in-tree nor `--wheels-dir` wheels exist, it builds from source (`maturin`).
+
+Path-law self-check: `bash install/test_path_law.sh`
+
 ### Path law (Linux)
 
 - **Default:** `--root` (and `--wheels-dir` if used) must be **absolute**.
 - **Opt-in:** relative / local paths only with `--allow-relative-paths`.
 
 ```bash
-# absolute (default law)
+# absolute (default law) — uses checked-in manylinux wheels when present
 ./install/install_tensor_surface.sh --root /home/you/TensorSurface
 
-# optional manylinux wheels
+# optional external manylinux wheels dir
 ./install/install_tensor_surface.sh \
   --root /home/you/TensorSurface \
   --wheels-dir /home/you/wheels
@@ -51,6 +62,6 @@ Default smoke: API tiny matmul (not full-H2H).
 ./install/install_tensor_surface.sh --root ./TensorSurface --allow-relative-paths
 ```
 
-Builds/installs `tu_gemm` + `ternary_alu` from source under this tree (or from `--wheels-dir`), installs the API, runs smoke. WSL + GPU: ensure `/usr/lib/wsl/lib` is on `PATH` before relying on CUDA.
+Installs the API, runs smoke. WSL + GPU: ensure `/usr/lib/wsl/lib` is on `PATH` before relying on CUDA.
 
 See project-root `BUILD.md` for evidence / full-H2H commands.

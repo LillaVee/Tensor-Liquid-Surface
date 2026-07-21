@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 import numpy as np
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 ATTRIBUTION = "© 2026 Jeremy Harford & Lilian Harford"
 
 _BOOTED = False

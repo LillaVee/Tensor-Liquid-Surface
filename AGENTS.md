@@ -48,4 +48,4 @@ parity / twin documentation; Vector's nested ALU/FPU clones are self-contained.
 
 ## Version
 
-Product / API version: **1.0.0**
+Product / API version: **1.1.0**
