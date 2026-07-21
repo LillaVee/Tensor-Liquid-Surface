@@ -16,8 +16,10 @@ echo.
 if %ERR% neq 0 (
   echo INSTALL FAILED code %ERR%
 ) else (
-  echo Done. Open a NEW terminal and try:  full-h2h --quick
-  echo Or API:  "%LOCALAPPDATA%\Wet\TensorSurface\.venv\Scripts\python.exe" -c "import tensor_surface as ts; ts.boot()"
+  echo Done. Open a NEW terminal and try:  tensor
+  echo   or:  tensor smoke
+  echo   or:  tensor calc --size 64
+  echo   or:  full-h2h --quick
 )
 echo.
 pause

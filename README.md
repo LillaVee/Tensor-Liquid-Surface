@@ -31,9 +31,25 @@ Checked-in `tu_gemm` wheel: **`tu_gemm-1.0.0-cp312-cp312-win_amd64.whl`** (Windo
 
 Other platforms need a source build (or additional wheels). GPU seats need a host NVIDIA driver (not redistributed).
 
-Linux x86_64 (CPU only): `tu_gemm` builds from source with a current stable Rust — see [`BUILD.md`](BUILD.md); CI proves the build + NumPy parity on `ubuntu-latest` (`.github/workflows/linux-build.yml`).
+## Beginner CLI
 
-## Quick start
+After install (or from this tree with the API on your Python path):
+
+```bat
+tensor              menu (also: TENSOR.cmd / tls)
+tensor smoke        check that it works
+tensor status       version, paths, GPU/CPU
+tensor demo         quick demo matmul
+tensor docs         open the HTML manual
+tensor bench --quick
+tensor calc         interactive matrix calculator
+tensor calc --size 128
+tensor calc --a A.npy --b B.npy --out C.npy
+```
+
+Same entry points: `python -m tensor_surface …` and `tls …`.
+
+## Quick start (Python API)
 
 ```python
 import numpy as np
@@ -50,7 +66,9 @@ tu.close()
 
 ## Documentation
 
-- Full manual (HTML): [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
+- **Web manual (current):** https://lillavee.github.io/Tensor-Liquid-Surface/  
+  Also: https://lillavee.github.io/Tensor-Liquid-Surface/TENSOR_DOCUMENTATION.html
+- In-tree HTML (this checkout): [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
 - Build notes: [`BUILD.md`](BUILD.md)
 - Agent/root notes: [`AGENTS.md`](AGENTS.md)
 
@@ -69,6 +87,5 @@ Harford Tensor Surface License — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 ## CI / docs site
 
 - GitHub Actions CI (Windows + CPython 3.12): `.github/workflows/ci.yml` — installs wheels + API and runs `API/tests/test_smoke_matmul.py`.
-- GitHub Actions CI (Linux x86_64, CPU): `.github/workflows/linux-build.yml` — builds the `tu_gemm` wheel from source, runs `tests/test_linux_parity.py` against NumPy, uploads the wheel artifact.
-- GitHub Pages: `.github/workflows/pages.yml` — publishes `DOCS/TENSOR_DOCUMENTATION.html` as the Pages site (`index.html`). Enable **Settings → Pages → GitHub Actions** after the first push.
+- GitHub Pages: `.github/workflows/pages.yml` — publishes the current manual to https://lillavee.github.io/Tensor-Liquid-Surface/ (tracks `main` on the public Tensor repo).
 - Release tag: create `v1.0.0` **after** the initial commit (not done in-tree until you commit).
