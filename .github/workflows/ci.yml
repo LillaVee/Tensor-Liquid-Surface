@@ -31,34 +31,64 @@ jobs:
       - name: Install NumPy + ternary_alu wheel + tu_gemm + API
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          # Windows runner: never pick manylinux First-1 when win_amd64 / py3-none-any exist.
+          function Select-WinWheel([string]$Dir, [string]$Filter, [string[]]$NameGlobs) {
+            if (-not (Test-Path -LiteralPath $Dir)) { return $null }
+            $all = @(Get-ChildItem -LiteralPath $Dir -Filter $Filter -ErrorAction SilentlyContinue)
+            foreach ($g in $NameGlobs) {
+              $hit = @($all | Where-Object { $_.Name -like $g } | Sort-Object Name)
+              if ($hit.Count -gt 0) { return $hit[0] }
+            }
+            return $null
+          }
+          function Require-PipOk([string]$what) {
+            if ($LASTEXITCODE -ne 0) { throw "$what failed (exit $LASTEXITCODE)" }
+          }
+
           python -m pip install --upgrade pip wheel
+          Require-PipOk "pip upgrade"
           python -m pip install "numpy>=1.23"
-          $tw = Get-ChildItem -Path wheels -Filter "ternary_alu-*.whl" | Select-Object -First 1
-          if (-not $tw) { throw "missing wheels/ternary_alu-*.whl" }
+          Require-PipOk "numpy install"
+
+          $tw = Select-WinWheel "wheels" "ternary_alu-*.whl" @("*win_amd64*.whl", "*win32*.whl", "*py3-none-any*.whl")
+          if (-not $tw) { throw "missing Windows-compatible wheels/ternary_alu-*.whl (refusing manylinux on windows-latest)" }
+          Write-Host "Using ternary_alu wheel: $($tw.FullName)"
           python -m pip install --force-reinstall $tw.FullName
+          Require-PipOk "ternary_alu wheel install"
 
           $native = "livewire/exclusive_tu/compiled_gemm/native"
-          $gw = Get-ChildItem -Path "$native/dist" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
+          $winTu = @("*win_amd64*.whl", "*win32*.whl")
+          $gw = Select-WinWheel "$native/dist" "tu_gemm-*.whl" $winTu
           if ($gw) {
             Write-Host "Using checked-in prebuilt wheel: $($gw.FullName)"
           } else {
-            $gw = Get-ChildItem -Path "$native/target/wheels" -Filter "tu_gemm-*.whl" -ErrorAction SilentlyContinue | Select-Object -First 1
+            $gw = Select-WinWheel "$native/target/wheels" "tu_gemm-*.whl" $winTu
             if ($gw) {
               Write-Host "Using cached wheel (native sources unchanged): $($gw.FullName)"
             } else {
-              Write-Host "No prebuilt/cached wheel; building tu_gemm from source"
+              Write-Host "No prebuilt/cached Windows wheel; building tu_gemm from source"
               rustup update stable
               rustc --version
               python -m pip install "maturin>=1.4,<2"
+              Require-PipOk "maturin install"
               Push-Location $native
               maturin build --release -i python3.12
+              if ($LASTEXITCODE -ne 0) { Pop-Location; throw "maturin build failed" }
               Pop-Location
-              $gw = Get-ChildItem -Path "$native/target/wheels" -Filter "tu_gemm-*.whl" | Select-Object -First 1
-              if (-not $gw) { throw "tu_gemm source build produced no wheel" }
+              $gw = Select-WinWheel "$native/target/wheels" "tu_gemm-*.whl" $winTu
+              if (-not $gw) { throw "tu_gemm source build produced no Windows wheel" }
             }
           }
+          if ($gw.Name -match 'manylinux|musllinux|linux_') {
+            throw "refusing non-Windows tu_gemm wheel on windows-latest: $($gw.Name)"
+          }
           python -m pip install --force-reinstall $gw.FullName
+          Require-PipOk "tu_gemm wheel install"
           python -m pip install -e API
+          Require-PipOk "API editable install"
+          python -c "import tu_gemm; print('tu_gemm_ok', hasattr(tu_gemm,'pool_init'))"
+          Require-PipOk "tu_gemm import check"
 
       - name: API smoke matmul
         shell: pwsh

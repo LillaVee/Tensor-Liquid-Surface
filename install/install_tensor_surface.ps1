@@ -81,13 +81,25 @@ if ($LASTEXITCODE -ne 0) { Fail "pip upgrade failed" "Check network / proxy sett
 & $venvPy -m pip install "numpy>=1.23"
 if ($LASTEXITCODE -ne 0) { Fail "numpy install failed" "Retry network or: python -m pip install numpy" }
 
+function Select-WinWheel([string]$Dir, [string]$Filter, [string[]]$NameGlobs) {
+  if (-not (Test-Path -LiteralPath $Dir)) { return $null }
+  $all = @(Get-ChildItem -LiteralPath $Dir -Filter $Filter -ErrorAction SilentlyContinue)
+  foreach ($g in $NameGlobs) {
+    $hit = @($all | Where-Object { $_.Name -like $g } | Sort-Object Name)
+    if ($hit.Count -gt 0) { return $hit[0] }
+  }
+  return $null
+}
+
 $native = Join-Path $dest "livewire\exclusive_tu\compiled_gemm\native"
 $wheelDir = Join-Path $native "dist"
 $installedTu = $false
 if (Test-Path $wheelDir) {
-  $wheels = @(Get-ChildItem $wheelDir -Filter "tu_gemm*.whl" -ErrorAction SilentlyContinue)
-  if ($wheels.Count -gt 0) {
-    & $venvPy -m pip install --force-reinstall $wheels[0].FullName
+  # Prefer win_amd64; never install manylinux First-1 on Windows.
+  $tuWheel = Select-WinWheel $wheelDir "tu_gemm*.whl" @("*win_amd64*.whl", "*win32*.whl")
+  if ($tuWheel) {
+    Write-Host ("Installing Windows tu_gemm wheel: " + $tuWheel.Name)
+    & $venvPy -m pip install --force-reinstall $tuWheel.FullName
     if ($LASTEXITCODE -eq 0) { $installedTu = $true }
   }
 }
@@ -107,9 +119,10 @@ if (-not $installedTu) {
 # Owned ternary_alu wheel (Tensor ships this; not Wet-wide).
 $wheelsDir = Join-Path $dest "wheels"
 if (Test-Path $wheelsDir) {
-  $taWheel = @(Get-ChildItem $wheelsDir -Filter "ternary_alu*.whl" -ErrorAction SilentlyContinue)
-  if ($taWheel.Count -gt 0) {
-    & $venvPy -m pip install --force-reinstall $taWheel[0].FullName
+  $taWheel = Select-WinWheel $wheelsDir "ternary_alu*.whl" @("*win_amd64*.whl", "*win32*.whl", "*py3-none-any*.whl")
+  if ($taWheel) {
+    Write-Host ("Installing Windows-compatible ternary_alu wheel: " + $taWheel.Name)
+    & $venvPy -m pip install --force-reinstall $taWheel.FullName
   }
 }
 # Prefer copying from host Python if already installed (newcomer-friendly).
