@@ -50,7 +50,9 @@ tu.close()
 
 ## Documentation
 
-- Full manual (HTML): [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
+- **Web manual (current):** https://lillavee.github.io/Tensor-Liquid-Surface/  
+  Also: https://lillavee.github.io/Tensor-Liquid-Surface/TENSOR_DOCUMENTATION.html
+- In-tree HTML (this checkout): [`DOCS/TENSOR_DOCUMENTATION.html`](DOCS/TENSOR_DOCUMENTATION.html)
 - Build notes: [`BUILD.md`](BUILD.md)
 - Agent/root notes: [`AGENTS.md`](AGENTS.md)
 
@@ -70,5 +72,5 @@ Harford Tensor Surface License — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTIC
 
 - GitHub Actions CI (Windows + CPython 3.12): `.github/workflows/ci.yml` — installs wheels + API and runs `API/tests/test_smoke_matmul.py`.
 - GitHub Actions CI (Linux x86_64, CPU): `.github/workflows/linux-build.yml` — builds the `tu_gemm` wheel from source, runs `tests/test_linux_parity.py` against NumPy, uploads the wheel artifact.
-- GitHub Pages: `.github/workflows/pages.yml` — publishes `DOCS/TENSOR_DOCUMENTATION.html` as the Pages site (`index.html`). Enable **Settings → Pages → GitHub Actions** after the first push.
+- GitHub Pages: `.github/workflows/pages.yml` — publishes the current manual to https://lillavee.github.io/Tensor-Liquid-Surface/ (tracks `main`).
 - Release tag: create `v1.0.0` **after** the initial commit (not done in-tree until you commit).
