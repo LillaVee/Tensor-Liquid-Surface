@@ -2,7 +2,8 @@ name: linux-build
 
 on:
   push:
-    branches: [main, master]
+    # ship/** so patch branches get CI receipts without merging to main first
+    branches: [main, master, ship/**]
   pull_request:
   workflow_dispatch:
 

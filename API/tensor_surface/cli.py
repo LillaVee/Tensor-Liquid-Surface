@@ -8,7 +8,6 @@ Copyright © 2026 Jeremy Harford & Lilian Harford
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import subprocess
 import sys
@@ -18,29 +17,6 @@ from pathlib import Path
 from typing import Any, List, Optional, Sequence
 
 import numpy as np
-
-# #region agent log
-_DEBUG_LOG = Path(__file__).resolve().parents[2] / "debug-9bf6a0.log"
-
-
-def _agent_log(hypothesis_id: str, location: str, message: str, data: dict) -> None:
-    try:
-        payload = {
-            "sessionId": "9bf6a0",
-            "runId": "cli",
-            "hypothesisId": hypothesis_id,
-            "location": location,
-            "message": message,
-            "data": data,
-            "timestamp": int(time.time() * 1000),
-        }
-        with _DEBUG_LOG.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(payload, ensure_ascii=True) + "\n")
-    except Exception:
-        pass
-
-
-# #endregion
 
 
 def _attribution() -> str:
@@ -61,22 +37,12 @@ def _how_to_fix(msg: str, fix: str) -> int:
     print("HOW TO FIX:")
     print(fix)
     print()
-    # #region agent log
-    _agent_log("ERR", "cli.py:_how_to_fix", "user-facing error", {"msg": msg[:200]})
-    # #endregion
     return 1
 
 
 def _traced(name: str, fn):
     def wrapper(args: argparse.Namespace) -> int:
-        # #region agent log
-        _agent_log("TRACE", f"cli.py:{name}", "enter", {"cmd": name})
-        # #endregion
-        code = int(fn(args))
-        # #region agent log
-        _agent_log("TRACE", f"cli.py:{name}", "exit", {"cmd": name, "code": code})
-        # #endregion
-        return code
+        return int(fn(args))
 
     return wrapper
 
@@ -486,9 +452,6 @@ def _menu() -> int:
     if fn is None:
         print("Please enter a number from the list.")
         return 1
-    # #region agent log
-    _agent_log("CLI", "cli.py:_menu", "menu choice", {"choice": choice})
-    # #endregion
     return int(fn(ns))
 
 
@@ -549,10 +512,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     argv_list: List[str] = list(sys.argv[1:] if argv is None else argv)
     parser = build_parser()
     args = parser.parse_args(argv_list)
-
-    # #region agent log
-    _agent_log("CLI", "cli.py:main", "cli invoke", {"argv": argv_list, "command": getattr(args, "command", None)})
-    # #endregion
 
     if args.version:
         from tensor_surface import __version__
