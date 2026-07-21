@@ -1,9 +1,7 @@
 #Requires -Version 5.1
 param(
   [string]$SourceRoot = "",
-  [switch]$SkipSmoke,
-  # Path law: relative/local SourceRoot is refused unless this opt-in is set.
-  [switch]$AllowRelativePaths
+  [switch]$SkipSmoke
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,26 +20,8 @@ function Fail([string]$msg, [string]$fix) {
   exit 1
 }
 
-function Test-IsAbsolutePath([string]$Path) {
-  if ([string]::IsNullOrWhiteSpace($Path)) { return $false }
-  return [System.IO.Path]::IsPathRooted($Path)
-}
-
-# Default source = this tree (absolute). Explicit -SourceRoot must be absolute unless -AllowRelativePaths.
 if (-not $SourceRoot) {
   $SourceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-} else {
-  if (-not (Test-IsAbsolutePath $SourceRoot)) {
-    if (-not $AllowRelativePaths) {
-      Fail ("Relative/local path refused: " + $SourceRoot) `
-        "Re-run with an absolute -SourceRoot, or explicitly opt in with -AllowRelativePaths"
-    }
-  }
-  try {
-    $SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).Path
-  } catch {
-    Fail ("Source root not found: " + $SourceRoot) "Pass an existing Tensor Surface tree path."
-  }
 }
 if (-not (Test-Path (Join-Path $SourceRoot ".tensor_surface_root"))) {
   Fail ("Source root missing .tensor_surface_root marker: " + $SourceRoot) "Run from install/ or pass -SourceRoot to the Tensor Surface tree."
@@ -151,21 +131,11 @@ set WET_TENSOR_ROOT=$dest
 "@
 Set-Content -Encoding ascii -Path $shim -Value $shimBody
 
-$tensorShim = Join-Path $bin "tensor.cmd"
-$tlsShim = Join-Path $bin "tls.cmd"
-$tensorBody = @"
-@echo off
-set WET_TENSOR_ROOT=$dest
-"$venvPy" -m tensor_surface %*
-"@
-Set-Content -Encoding ascii -Path $tensorShim -Value $tensorBody
-Set-Content -Encoding ascii -Path $tlsShim -Value $tensorBody
-
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (($userPath -as [string]) -notlike ("*" + $bin + "*")) {
   $newPath = if ([string]::IsNullOrWhiteSpace($userPath)) { $bin } else { $userPath.TrimEnd(';') + ";" + $bin }
   [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
-  Write-Host ("Added to user PATH: " + $bin + " (open a new terminal for tensor / full-h2h)")
+  Write-Host ("Added to user PATH: " + $bin + " (open a new terminal for full-h2h)")
 }
 
 Write-Host "GPU: used automatically when CUDA is available; otherwise CPU-only. NVIDIA driver is not installed by this script."
@@ -181,7 +151,5 @@ if (-not $SkipSmoke) {
 Write-Host ""
 Write-Host "INSTALL_OK"
 Write-Host $Attrib
-Write-Host ("tensor:   " + $tensorShim + "  (beginner CLI; also: tls)")
 Write-Host ("full-h2h: " + $shim)
 Write-Host ("Project:  " + $dest)
-Write-Host "Try:  tensor          (menu)   or   tensor smoke   or   tensor calc --size 64"

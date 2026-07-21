@@ -5,12 +5,12 @@
 
 ## Prerequisites
 
-| Tool | Windows | Linux |
-|---|---|---|
-| Python | ≥ 3.9 (3.12 recommended) | **3.12 recommended** (maturin / PyO3) |
-| Rust stable | + MSVC Build Tools | + `build-essential` |
-| maturin | `pip install "maturin>=1.4,<2"` | same |
-| NVIDIA driver (optional) | GPU seats; not redistributed | same; runtime `libcuda.so` |
+| Tool | Needed for |
+|---|---|
+| Python ≥ 3.9 (3.12 recommended on Windows) | API, installer, H2H |
+| Rust stable + MSVC Build Tools | Building `tu_gemm` from source |
+| maturin (`pip install "maturin>=1.4,<2"`) | `tu_gemm` develop/wheel |
+| NVIDIA driver (optional) | GPU seats; not redistributed |
 
 ## Prebuilt wheel matrix (honest)
 
@@ -19,9 +19,9 @@ Checked-in / installer-preferred binaries today:
 | Artifact | Platform | Python | Notes |
 |---|---|---|---|
 | `livewire/exclusive_tu/compiled_gemm/native/dist/tu_gemm-*-cp312-cp312-win_amd64.whl` | Windows amd64 | **cp312 only** | Own CUDA/host GEMM |
-| `wheels/ternary_alu-*-py3-none-any.whl` | Windows amd64 | embeds **cp312/win** extension | Tag may say `py3-none-any`; ABI is win cp312 |
+| `wheels/ternary_alu-*-py3-none-any.whl` | Windows amd64 | embeds **`ternary_alu.cp312-win_amd64.pyd`** | Tag says `py3-none-any` but the extension module is cp312/win |
 
-**Linux:** no checked-in manylinux matrix in this tree by default — **build from source** (below), or `pip install` matching manylinux wheels you built/placed (e.g. via `install/install_tensor_surface.sh --wheels-dir`). Do not install Windows `.pyd` / `win_amd64` wheels on Linux.
+Other OS / Python versions: build from source (below) or provide additional wheels. Do not claim a universal wheel matrix.
 
 ## Build `tu_gemm` (native)
 
@@ -32,25 +32,47 @@ maturin develop --release
 rem or: maturin build --release -o dist
 ```
 
-```bash
+Requires Rust + MSVC. GPU kernels need a usable NVIDIA driver at runtime (not at pure host-build time for all targets).
+
+### Linux (CPU only)
+
+The same crate builds on Linux x86_64 with a current stable Rust (≥ 1.77 for the pyo3 0.23
+dependency tree):
+
+```sh
 cd livewire/exclusive_tu/compiled_gemm/native
 pip install "maturin>=1.4,<2"
-maturin develop --release
+maturin build --release
+# wheel lands in target/wheels/
 ```
 
-CUDA binds at **runtime**: Windows `nvcuda.dll`, Linux `libcuda.so` (WSL: put `/usr/lib/wsl/lib` on `PATH` so `nvidia-smi` / the driver library resolve). NVIDIA components are not redistributed.
+Verify against NumPy from the repo root:
+
+```sh
+pip install numpy livewire/exclusive_tu/compiled_gemm/native/target/wheels/tu_gemm-*.whl
+python tests/test_linux_parity.py
+```
+
+Honest limits on Linux today:
+
+- **CPU only.** The CUDA lane binds the driver via `LoadLibraryA`/`GetProcAddress`
+  (Windows-only); on Linux `cuda_available()` returns `False` and `cuda_boot` reports
+  "windows-only driver binding in this build". A Linux GPU path would need `dlopen`/`dlsym`.
+- **`ternary_alu` stays Windows-only** (prebuilt cp312 `.pyd`, no native sources in-tree),
+  so the full H2H harness does not run on Linux.
+- A plain `maturin build` wheel matches the build host's glibc; for redistributable
+  manylinux wheels, build in a manylinux container or with `maturin build --release --zig`.
+
+CI coverage: `.github/workflows/linux-build.yml` builds the wheel on `ubuntu-latest`, runs
+the parity test, and uploads the wheel as an artifact.
 
 ## Build / pack `ternary_alu` (owned)
 
-**Source** lives under `owned/ternary_alu/` (`Cargo.toml`, `src/lib.rs`).
+Current tree ships a **prebuilt** `ternary_alu.cp312-win_amd64.pyd` under `owned/ternary_alu/ternary_alu/`.
 
-```bat
-cd owned\ternary_alu
-pip install "maturin>=1.4,<2"
-maturin develop --release
-```
+A search of `Livewire Arithmetic Surface` at vendoring time found **no** `ternary_alu` Rust/C sources to copy. If/when sources are restored into `owned/ternary_alu/`, document the native build here.
 
-**Windows public-facing wheel** (kept): pack with `build_wheel.cmd` into `wheels/`, or install the checked-in `wheels/ternary_alu-*.whl` until you rebuild from source.
+Pack the existing extension into `wheels/`:
 
 ```bat
 cd owned\ternary_alu
@@ -63,7 +85,7 @@ build_wheel.cmd
 pip install -e API
 ```
 
-Set `WET_TENSOR_ROOT` to this repo root (absolute path preferred), or rely on `.tensor_surface_root`. Optional: `WET_TENSOR_DATA`, `WET_VECTOR_ROOT`.
+Set `WET_TENSOR_ROOT` to this repo root (or rely on `.tensor_surface_root`).
 
 ## Vendored nests
 
@@ -77,44 +99,20 @@ Default resolve order for Vector: `WET_VECTOR_ROOT` → `<project_root>/Livewire
 
 ## Evidence / H2H
 
-**Windows:**
-
 ```bat
 cd livewire\exclusive_tu
 full_h2h.cmd --quick
 ```
 
-**Linux:**
-
-```bash
-export WET_TENSOR_ROOT=/absolute/path/to/this/tree
-export PYTHONPATH="$WET_TENSOR_ROOT"
-# WSL + GPU:
-export PATH="/usr/lib/wsl/lib:$PATH"
-cd "$WET_TENSOR_ROOT/livewire/exclusive_tu"
-python -u full_h2h.py --quick
-# or: python -u full_h2h.py --rescan
-```
-
-Artifact: `livewire/exclusive_tu/data/h2h_full.md` (or under `WET_TENSOR_DATA` if set). Non-zero exit ⇒ CORRECTNESS FAIL, except lab Esc **130** after a completed suite when artifacts + CORRECTNESS rollup passed.
+Artifact: `livewire/exclusive_tu/data/h2h_full.md`. Non-zero exit ⇒ CORRECTNESS FAIL.
 
 ## Production install
-
-**Windows:**
 
 ```bat
 INSTALL.cmd
 ```
 
-Copies the tree to `%LOCALAPPDATA%\Wet\TensorSurface\`, creates a venv, installs wheels/API, registers `full-h2h`. Relative `-SourceRoot` requires `-AllowRelativePaths`.
-
-**Linux:**
-
-```bash
-install/install_tensor_surface.sh --root /absolute/path/to/this/tree
-```
-
-Absolute `--root` by default; relative roots require `--allow-relative-paths`. See `install/README.md`.
+Copies the tree to `%LOCALAPPDATA%\Wet\TensorSurface\`, creates a venv, installs wheels/API, registers `full-h2h`.
 
 ## Note on wheel filenames
 

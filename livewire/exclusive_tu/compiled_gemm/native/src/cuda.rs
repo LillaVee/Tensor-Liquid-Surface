@@ -1,15 +1,17 @@
 //! TU CUDA lane — OUR OWN GPU math processor. No cupy, no torch, no cuBLAS.
 //!
-//! We bind the CUDA **Driver API** at runtime from the installed driver —
-//! Windows `nvcuda.dll` (LoadLibraryA/GetProcAddress) or Linux `libcuda.so` (dlopen/dlsym) —
-//! zero build-time SDK link deps — and launch OUR OWN kernel (`cuda/sgemm.cu` -> `sgemm.ptx`,
-//! compiled once by nvcc). Device memory is a single slab allocated ONCE AT BOOT (`cuMemAlloc`);
-//! weights and scratch are handed out by a bump allocator over that slab — no per-call device
-//! allocation, matching the TU boot-allocation law.
+//! We bind the CUDA **Driver API** at runtime from the already-installed `nvcuda.dll`
+//! (via LoadLibraryA/GetProcAddress — zero build-time SDK link deps) and launch OUR OWN
+//! kernel (`cuda/sgemm.cu` -> `sgemm.ptx`, compiled once by nvcc). Device memory is a single
+//! slab allocated ONCE AT BOOT (`cuMemAlloc`); weights and scratch are handed out by a bump
+//! allocator over that slab — no per-call device allocation, matching the TU boot-allocation law.
 //!
 //! Row-major C[m,n] = A[m,k] @ B[k,n]. Every 2D buffer is padded to a 64-multiple in both dims
 //! and zero-filled once, so the register-blocked kernel needs no bounds branches (padded rows/
 //! cols carry zeros). Downloads strip the padding.
+
+// Driver types and the boot machinery are only referenced from #[cfg(windows)] code.
+#![cfg_attr(not(windows), allow(dead_code, unused_mut))]
 
 use std::ffi::c_void;
 use std::os::raw::{c_char, c_int, c_uint};
@@ -49,16 +51,6 @@ extern "system" {
     fn LoadLibraryA(name: *const c_char) -> *mut c_void;
     fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
 }
-
-#[cfg(unix)]
-extern "C" {
-    fn dlopen(filename: *const c_char, flag: c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-    fn dlerror() -> *mut c_char;
-}
-
-#[cfg(unix)]
-const RTLD_NOW: c_int = 2;
 
 const PAD: usize = 64; // pad every 2D dim to a 64-multiple (multiple of BM/BN=64 and BK=16)
 
@@ -100,53 +92,10 @@ fn slot() -> &'static Mutex<Option<Cuda>> {
     CUDA.get_or_init(|| Mutex::new(None))
 }
 
-unsafe fn open_driver() -> Result<*mut c_void, String> {
-    #[cfg(windows)]
-    {
-        let lib = LoadLibraryA(b"nvcuda.dll\0".as_ptr() as *const c_char);
-        if lib.is_null() {
-            return Err("nvcuda.dll not found (no NVIDIA driver?)".into());
-        }
-        return Ok(lib);
-    }
-    #[cfg(unix)]
-    {
-        // Clear prior dlerror; try sonames then WSL absolute paths.
-        dlerror();
-        const CANDIDATES: &[&[u8]] = &[
-            b"libcuda.so.1\0",
-            b"libcuda.so\0",
-            b"/usr/lib/wsl/lib/libcuda.so.1\0",
-            b"/usr/lib/wsl/lib/libcuda.so\0",
-        ];
-        for name in CANDIDATES {
-            let lib = dlopen(name.as_ptr() as *const c_char, RTLD_NOW);
-            if !lib.is_null() {
-                return Ok(lib);
-            }
-            dlerror();
-        }
-        return Err("libcuda.so not found (no NVIDIA driver / WSL CUDA?)".into());
-    }
-    #[cfg(not(any(windows, unix)))]
-    {
-        Err("cuda driver bind: unsupported OS".into())
-    }
-}
-
+#[cfg(windows)]
 unsafe fn sym(lib: *mut c_void, name: &str) -> Result<*mut c_void, String> {
     let cname = std::ffi::CString::new(name).unwrap();
-    #[cfg(windows)]
     let p = GetProcAddress(lib, cname.as_ptr());
-    #[cfg(unix)]
-    let p = {
-        dlerror();
-        let q = dlsym(lib, cname.as_ptr());
-        let _ = dlerror();
-        q
-    };
-    #[cfg(not(any(windows, unix)))]
-    let p = std::ptr::null_mut();
     if p.is_null() {
         Err(format!("driver symbol missing: {name}"))
     } else {
@@ -161,8 +110,17 @@ pub fn boot(ptx_path: &str, arena_mb: usize) -> Result<String, String> {
     if guard.is_some() {
         return Ok("already".into());
     }
+    #[cfg(not(windows))]
+    {
+        let _ = (ptx_path, arena_mb);
+        return Err("cuda lane: windows-only driver binding in this build".into());
+    }
+    #[cfg(windows)]
     unsafe {
-        let lib = open_driver()?;
+        let lib = LoadLibraryA(b"nvcuda.dll\0".as_ptr() as *const c_char);
+        if lib.is_null() {
+            return Err("nvcuda.dll not found (no NVIDIA driver?)".into());
+        }
         let cu_init: FnCuInit = std::mem::transmute(sym(lib, "cuInit")?);
         let cu_device_get: FnCuDeviceGet = std::mem::transmute(sym(lib, "cuDeviceGet")?);
         let cu_primary_retain: FnCuDevicePrimaryCtxRetain =
@@ -406,9 +364,13 @@ pub fn available() -> bool {
 /// (multiprocessor_count, clock_khz) via the CUDA Driver API we already bind. Standalone — does
 /// not touch the boot slab, so the H2H can derive a "reliable benchmark to check against"
 /// (peak = 2 * SM * lanes_per_SM * clock) entirely from our own math processor's device.
+#[cfg(windows)]
 pub fn device_props() -> Result<(i32, i32), String> {
     unsafe {
-        let lib = open_driver()?;
+        let lib = LoadLibraryA(b"nvcuda.dll\0".as_ptr() as *const c_char);
+        if lib.is_null() {
+            return Err("nvcuda.dll not found (no NVIDIA driver?)".into());
+        }
         let cu_init: FnCuInit = std::mem::transmute(sym(lib, "cuInit")?);
         let cu_device_get: FnCuDeviceGet = std::mem::transmute(sym(lib, "cuDeviceGet")?);
         let cu_attr: FnCuDeviceGetAttribute =
@@ -426,6 +388,11 @@ pub fn device_props() -> Result<(i32, i32), String> {
         chk(cu_attr(&mut clk, 13, dev), "cuDeviceGetAttribute(CLOCK_RATE)")?;
         Ok((sm, clk))
     }
+}
+
+#[cfg(not(windows))]
+pub fn device_props() -> Result<(i32, i32), String> {
+    Err("cuda device_props: windows-only driver binding in this build".into())
 }
 
 /// Mark the current bump offset as the resident-weight high-water; `reset_scratch` rewinds here.

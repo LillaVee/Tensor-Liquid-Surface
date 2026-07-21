@@ -1,12 +1,18 @@
 [build-system]
-requires = ["maturin>=1.4,<2"]
-build-backend = "maturin"
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "ternary_alu"
 version = "1.0.0"
-description = "Harford ternary verdict calculator (exact re-port lab)"
+description = "Harford ternary verdict calculator (owned by Livewire Tensor Liquid Surface)"
 requires-python = ">=3.9"
+license = { text = "LicenseRef-Harford-Tensor-Surface" }
+authors = [{ name = "Jeremy Harford & Lilian Harford" }]
 
-[tool.maturin]
-module-name = "ternary_alu"
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ternary_alu*"]
+
+[tool.setuptools.package-data]
+ternary_alu = ["*.pyd", "*.so", "*.dylib"]
